@@ -30,7 +30,7 @@
     const hud=$("hud");
     const clock=document.createElement("div");clock.id="vw-clock";clock.textContent="MON · 07:00 · MORNING";hud.appendChild(clock);
     const tools=document.createElement("div");tools.id="vw-tools";
-    tools.innerHTML='<button data-panel="phone">📱 MyPhone</button><button data-panel="stats">📊 Stats</button><button data-panel="settings">⚙ Settings</button><button data-panel="store">🛍 Store</button><button id="vw-talk">💬 Talk</button>';
+    tools.innerHTML='<button data-panel="school">🎓 School</button><button data-panel="phone">📱 MyPhone</button><button data-panel="stats">📊 Stats</button><button data-panel="settings">⚙ Settings</button><button data-panel="store">🛍 Store</button><button id="vw-talk">💬 Talk</button>';
     hud.appendChild(tools);
     const panel=document.createElement("div");panel.id="vw-panel";hud.appendChild(panel);
     const status=document.createElement("div");status.id="vw-character-status";status.textContent="Loading 3D character…";hud.appendChild(status);
@@ -48,12 +48,14 @@
   function open(which) {
     ensureUI(); const panel=$("vw-panel"); panel.style.display="block"; opened=true;
     let body="";
+    if(which==="school") body=schoolHTML();
     if(which==="stats") body=statsHTML();
     if(which==="phone") body=phoneHTML();
     if(which==="settings") body=settingsHTML();
     if(which==="store") body=storeHTML();
     panel.innerHTML='<button class="vw-close" id="vw-close">✕</button><h3>'+({stats:"Player Statistics",phone:"MyPhone",settings:"Game Settings",store:"Veylora Store"}[which]||"Menu")+'</h3>'+body;
     $("vw-close").onclick=close;
+    if(which==="school") bindSchool();
     if(which==="settings") bindSettings();
     if(which==="phone") bindPhone();
     if(which==="store") bindStore();
@@ -66,6 +68,35 @@
     const elapsed=startedAt?Math.floor((Date.now()-startedAt)/60000):0;
     const p=window.UniversitySystem?.student||{};
     return '<p><b>Student:</b> '+safe(p.name||"New Student")+'</p><p><b>Department:</b> '+safe(p.department||"Not enrolled")+'</p><p><b>Play time:</b> '+elapsed+' real minutes</p><p><b>Steps:</b> '+steps+'</p><p><b>NPCs nearby:</b> '+(nearbyNPC?safe(nearbyNPC.name):"None")+'</p><hr>'+bars;
+  }
+  function schoolHTML(){
+    const u=window.UniversitySystem;
+    if(!u)return "<p>School system unavailable.</p>";
+    const courses=u.courses||[], schedule=u.getSchedule?.()||[], attendance=u.attendance||[], avg=u.getAverageGrade?.();
+    return '<p><b>'+safe(u.student.name)+'</b> · '+safe(u.student.department||"Not enrolled")+'</p><p>Year '+u.student.yearLevel+' · Semester '+u.student.semester+'</p><p>Attendance records: '+attendance.length+' · Average grade: '+(avg===null?"Not graded":avg+"%")+'</p><h4>Class schedule</h4>'+
+      (schedule.length?schedule.map(x=>'<div class="vw-row"><b>'+safe(x.courseCode)+" · "+safe(x.courseName)+'</b><br>'+safe(x.day)+" · "+safe(x.start)+"–"+safe(x.end)+" · "+safe(x.room)+'</div>').join(""):"<p>Schedule is being prepared.</p>")+
+      '<h4>Attend a class</h4>'+courses.map(x=>'<div class="vw-row"><b>'+safe(x.code)+" · "+safe(x.name)+'</b><br><button data-attend="'+safe(x.code)+'">Mark present</button></div>').join("")+
+      '<p id="vw-school-note">Attend classes to build your attendance record.</p>';
+  }
+  function bindSchool(){
+    document.querySelectorAll("[data-attend]").forEach(b=>b.onclick=()=>{
+      const ok=window.UniversitySystem?.recordAttendance?.(b.dataset.attend,"Present");
+      const note=$("vw-school-note");
+      if(note)note.textContent=ok?"Attendance recorded for "+b.dataset.attend+".":"Could not record attendance.";
+    });
+  }
+  function setupSchool(){
+    const u=window.UniversitySystem;
+    if(!u||u.courses.length)return;
+    const courses=[
+      ["Introduction to Computing","IT101","MON","08:00","09:30","Room 201"],
+      ["Programming Fundamentals","IT102","MON","10:00","11:30","Computer Lab 1"],
+      ["Mathematics in the Modern World","GE101","TUE","08:00","09:30","Room 204"],
+      ["Computer Systems","IT103","WED","09:00","10:30","Computer Lab 2"],
+      ["Purposive Communication","GE102","THU","10:00","11:30","Room 202"],
+      ["Physical Education","PE101","FRI","13:00","14:30","Sports Hall"]
+    ];
+    courses.forEach(([name,code,day,start,end,room])=>{u.addCourse(name,code,3);u.setSchedule(code,day,start,end,room);});
   }
   function phoneHTML(){
     const apps=window.PhoneSystem?.getApps?.()||[];
@@ -191,6 +222,7 @@
     if(window.UniversitySystem && window.UniversitySystem.student.status!=="Enrolled"){
       window.UniversitySystem.enroll("New Student","Information Technology");
     }
+    setupSchool();
     if(window.BankSystem && !window.BankSystem.getAccount("PLAYER")){
       window.BankSystem.createAccount("PLAYER",3000);
     }
