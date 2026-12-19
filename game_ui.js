@@ -73,17 +73,46 @@
     const u=window.UniversitySystem;
     if(!u)return "<p>School system unavailable.</p>";
     const courses=u.courses||[], schedule=u.getSchedule?.()||[], attendance=u.attendance||[], avg=u.getAverageGrade?.();
-    return '<p><b>'+safe(u.student.name)+'</b> · '+safe(u.student.department||"Not enrolled")+'</p><p>Year '+u.student.yearLevel+' · Semester '+u.student.semester+'</p><p>Attendance records: '+attendance.length+' · Average grade: '+(avg===null?"Not graded":avg+"%")+'</p><h4>Class schedule</h4>'+
+    const attendanceRate=attendance.length?Math.round(attendance.filter(a=>a.status==="Present"||a.status==="Late").length/attendance.length*100):0;
+    return '<p><b>'+safe(u.student.name)+'</b> · '+safe(u.student.department||"Not enrolled")+'</p><p>Year '+u.student.yearLevel+' · Semester '+u.student.semester+'</p><p>Attendance records: '+attendance.length+' · Attendance rate: '+attendanceRate+'% · Average grade: '+(avg===null?"Not graded":avg+"%")+'</p><h4>Class timetable</h4>'+
       (schedule.length?schedule.map(x=>'<div class="vw-row"><b>'+safe(x.courseCode)+" · "+safe(x.courseName)+'</b><br>'+safe(x.day)+" · "+safe(x.start)+"–"+safe(x.end)+" · "+safe(x.room)+'</div>').join(""):"<p>Schedule is being prepared.</p>")+
-      '<h4>Attend a class</h4>'+courses.map(x=>'<div class="vw-row"><b>'+safe(x.code)+" · "+safe(x.name)+'</b><br><button data-attend="'+safe(x.code)+'">Mark present</button></div>').join("")+
-      '<p id="vw-school-note">Attend classes to build your attendance record.</p>';
+      '<h4>Go to class</h4>'+courses.map(x=>'<div class="vw-row"><b>'+safe(x.code)+" · "+safe(x.name)+'</b><br><button data-start-class="'+safe(x.code)+'">Enter classroom</button></div>').join("")+
+      '<div id="vw-class-session"><p id="vw-school-note">Choose a course to enter its classroom, meet the instructor and take a short lesson quiz.</p></div>';
   }
+  const classLessons={
+    IT101:{teacher:"Ms. Seo",title:"Introduction to Computing",lesson:"A computer system accepts input, processes data, stores information and produces output.",question:"Which part of the computer performs most processing instructions?",options:["CPU","Monitor","Keyboard","Speaker"],answer:0},
+    IT102:{teacher:"Mr. Han",title:"Programming Fundamentals",lesson:"A variable is a named storage location used by a program to hold a value.",question:"Which Python symbol is used for assignment?",options:["=","==","!=","<="],answer:0},
+    GE101:{teacher:"Ms. Park",title:"Mathematics in the Modern World",lesson:"A percentage expresses a number as a part of 100.",question:"What is 25% of 200?",options:["25","40","50","75"],answer:2},
+    IT103:{teacher:"Mr. Kim",title:"Computer Systems",lesson:"RAM is temporary working memory used by programs while a computer is running.",question:"What happens to typical RAM contents when power is turned off?",options:["They are retained forever","They are lost","They become files","They move to the monitor"],answer:1},
+    GE102:{teacher:"Ms. Lim",title:"Purposive Communication",lesson:"Effective communication considers the audience, purpose, context and clarity of the message.",question:"What should you identify first when preparing a message?",options:["The audience and purpose","The font color","The longest word","The page number"],answer:0},
+    PE101:{teacher:"Coach Lee",title:"Physical Education",lesson:"A warm-up gradually prepares the body for physical activity.",question:"What is one main purpose of a warm-up?",options:["Prepare the body for activity","Replace all exercise","Avoid drinking water","Test maximum strength immediately"],answer:0}
+  };
   function bindSchool(){
-    document.querySelectorAll("[data-attend]").forEach(b=>b.onclick=()=>{
-      const ok=window.UniversitySystem?.recordAttendance?.(b.dataset.attend,"Present");
-      const note=$("vw-school-note");
-      if(note)note.textContent=ok?"Attendance recorded for "+b.dataset.attend+".":"Could not record attendance.";
-    });
+    document.querySelectorAll("[data-start-class]").forEach(b=>b.onclick=()=>launchClass(b.dataset.startClass));
+  }
+  function launchClass(code){
+    const u=window.UniversitySystem, course=u?.courses?.find(c=>c.code===code), lesson=classLessons[code];
+    const area=$("vw-class-session");
+    if(!course||!lesson||!area)return;
+    const room=(u.getSchedule?.()||[]).find(x=>x.courseCode===code)?.room||"Classroom";
+    let classroom=null;
+    if(window.ClassroomSystem){
+      classroom=window.ClassroomSystem.getClassrooms().find(c=>c.name===course.name)||window.ClassroomSystem.createClassroom({name:course.name,room,teacher:lesson.teacher,subject:course.name});
+      if(classroom){window.ClassroomSystem.enterClassroom(classroom.id);if(!classroom.lessons.length)window.ClassroomSystem.addLesson(lesson.title,lesson.lesson);}
+    }
+    u.recordAttendance(code,"Present");
+    area.innerHTML='<div class="vw-row"><h4>'+safe(lesson.title)+'</h4><p><b>'+safe(lesson.teacher)+'</b> · '+safe(room)+'</p><p>'+safe(lesson.lesson)+'</p><p><b>Quick knowledge check</b><br>'+safe(lesson.question)+'</p>'+lesson.options.map((o,i)=>'<label style="display:block;margin:7px 0"><input type="radio" name="vw-quiz-'+safe(code)+'" value="'+i+'"> '+safe(o)+'</label>').join("")+'<button id="vw-submit-quiz">Submit answer</button><p id="vw-quiz-result">Attendance recorded. Complete the question to receive a score.</p></div>';
+    $("vw-submit-quiz").onclick=()=>{
+      const selected=area.querySelector('input[name="vw-quiz-'+code+'"]:checked');
+      const result=$("vw-quiz-result");
+      if(!selected){result.textContent="Choose an answer first.";return;}
+      const correct=Number(selected.value)===lesson.answer;
+      const score=correct?100:0;
+      u.addGrade(code,"Class knowledge check",score,100);
+      if(window.ClassroomSystem?.getCurrentClass?.())window.ClassroomSystem.leaveClassroom();
+      result.textContent=correct?"Correct! You earned 100% for this knowledge check.":"Not quite. Review the lesson and try again in a future class. Score: 0%.";
+      $("vw-submit-quiz").disabled=true;
+    };
   }
   function setupSchool(){
     const u=window.UniversitySystem;
