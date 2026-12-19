@@ -3,6 +3,7 @@
    Uses original geometry; no third-party game assets. */
 
 export function createCampusWorld(THREE, scene) {
+  const solidBuildings = [];
   const mats = {
     cream: new THREE.MeshStandardMaterial({ color: 0xf4e6d8, roughness: 0.88 }),
     pink: new THREE.MeshStandardMaterial({ color: 0xd9aeb7, roughness: 0.85 }),
@@ -58,6 +59,7 @@ export function createCampusWorld(THREE, scene) {
   }
 
   function createBuilding(name, x, z, w, h, d, facade, floors = 2) {
+    solidBuildings.push({ x, z, halfW: w / 2 + 0.65, halfD: d / 2 + 0.65 });
     const g = new THREE.Group();
     box(g, 0, h / 2, 0, w, h, d, facade);
     // Floor bands and corner pilasters make the facade read as architecture.
@@ -209,6 +211,7 @@ export function createCampusWorld(THREE, scene) {
   }
 
   function storefront(name, x, z, facade, awning) {
+    solidBuildings.push({ x, z, halfW: 6.9, halfD: 4.2 });
     const g = new THREE.Group();
     box(g, 0, 3.1, 0, 13, 6.2, 7.5, facade);
     box(g, 0, 6.35, 0, 13.5, 0.35, 8, mats.roof);
@@ -303,7 +306,17 @@ export function createCampusWorld(THREE, scene) {
   gate.position.set(0, 0, 22);
   scene.add(gate);
 
+  function isBlocked(x, z, radius = 0.48) {
+    return solidBuildings.some(b =>
+      x > b.x - b.halfW - radius &&
+      x < b.x + b.halfW + radius &&
+      z > b.z - b.halfD - radius &&
+      z < b.z + b.halfD + radius
+    );
+  }
+
   return {
+    isBlocked,
     locations: [
       { name: "Veylora University", x: 0, z: -29 },
       { name: "University Library", x: -25, z: -13 },
