@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>VEYLORA WORLD</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  touch-action: none;
+}
+
+body {
+  overflow: hidden;
+  background: #171528;
+  font-family: Arial, sans-serif;
+  color: white;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+}
+
+canvas {
+  display: block;
+}
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  background: linear-gradient(135deg,
+    rgba(40,28,65,.96),
+    rgba(120,76,113,.92),
+    rgba(238,170,157,.9));
+}
+
+h1 {
+  font-size: clamp(34px, 8vw, 68px);
+  letter-spacing: 5px;
+  color: #fff0ed;
+  text-shadow: 0 5px 25px #f5a9c8;
+}
+
+.subtitle {
+  margin-top: 12px;
+  letter-spacing: 3px;
+  color: #ffe2dc;
+  font-size: 12px;
+}
+
+button {
+  border: 1px solid rgba(255,255,255,.55);
+  color: white;
+  background: rgba(255,255,255,.16);
+  padding: 13px 25px;
+  border-radius: 30px;
+  font-size: 15px;
+  margin: 8px;
+  cursor: pointer;
+}
+
+button:active {
+  background: rgba(255,255,255,.38);
+}
+
+#menu {
+  gap: 12px;
+}
+
+#menu button {
+  min-width: 190px;
+}
+
+#credit {
+  position: absolute;
+  bottom: 22px;
+  font-size: 12px;
+  opacity: .8;
+}
+
+#hud {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+#location {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  background: #211d39bb;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+#joystick {
+  position: absolute;
+  bottom: 25px;
+  left: 25px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: #ffffff35;
+  border: 2px solid #ffffff70;
+  pointer-events: auto;
+}
+
+#stick {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #ffe0e8dd;
+  top: 34px;
+  left: 34px;
+}
+
+#actions {
+  position: absolute;
+  bottom: 28px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+}
+
+#actions button {
+  width: 65px;
+  height: 65px;
+  padding: 0;
+  background: #4b3c65bb;
+  font-weight: bold;
+}
+
+#actions .small {
+  width: 52px;
+  height: 52px;
+  font-size: 12px;
+}
+
+#fullscreen {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  pointer-events: auto;
+  padding: 9px 13px;
+}
+
+#message {
+  position: absolute;
+  top: 65px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #28213dcc;
+  padding: 10px 18px;
+  border-radius: 20px;
+  font-size: 13px;
+  display: none;
+}
+
+#characterChoice {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  margin: 20px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (orientation: portrait) {
+  #rotate {
+    display: flex;
+  }
+}
+</style>
+</head>
+
+<body>
+<div id="game"></div>
+
+<div id="intro" class="screen">
+  <div class="subtitle">A WORLD WHERE EVERYONE BELONGS</div>
+  <h1>VEYLORA<br>WORLD</h1>
+  <p class="subtitle">EXPLORE. CONNECT. EXPERIENCE. BELONG.</p>
+  <button id="enter">ENTER WORLD</button>
+  <div id="credit">Developed by @yzzimsd</div>
+</div>
+
+<div id="menu" class="screen hidden">
+  <h1>VEYLORA WORLD</h1>
+  <p class="subtitle">YOUR STORY STARTS HERE</p>
+  <div id="characterChoice">
+    <button id="female">Female Student</button>
+    <button id="male">Male Student</button>
+  </div>
+  <button id="play">PLAY ALONE</button>
+  <button id="online" disabled>PLAY ONLINE — COMING LATER</button>
+  <p class="subtitle">Version 0.1 — First Foundation</p>
+</div>
+
+<div id="hud">
+  <div id="location">📍 University Campus</div>
+  <div id="message"></div>
+  <button id="fullscreen">⛶ FULLSCREEN</button>
+
+  <div id="joystick">
+    <div id="stick"></div>
+  </div>
+
+  <div id="actions">
+    <button id="jump">JUMP</button>
+    <button id="act" class="small">A</button>
+  </div>
+</div>
+
+<div id="rotate" class="screen hidden">
+  <h1>VEYLORA WORLD</h1>
+  <p>Please rotate your phone horizontally.</p>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from "three";
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#a9c9df");
+scene.fog = new THREE.Fog("#a9c9df", 35, 100);
+
+const camera = new THREE.PerspectiveCamera(
+  65, window.innerWidth / window.innerHeight, .1, 150
+);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.getElementById("game").appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x65718b, 2));
+
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.5);
+sun.position.set(-15, 25, 15);
+sun.castShadow = true;
+scene.add(sun);
+
+// Materials
+const mat = (color) => new THREE.MeshStandardMaterial({ color });
+
+const grass = mat("#80a879");
+const pathMat = mat("#d6c6b4");
+const wall = mat("#f1e4df");
+const roof = mat("#8d6077");
+const dark = mat("#34334c");
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(120, 120),
+  grass
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+function building(x, z, width, height, depth, color) {
+  const group = new THREE.Group();
+
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(width, height, depth),
+    mat(color)
+  );
+  body.position.y = height / 2;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  group.add(body);
+
+  const top = new THREE.Mesh(
+    new THREE.BoxGeometry(width + .5, .5, depth + .5),
+    roof
+  );
+  top.position.y = height + .25;
+  group.add(top);
+
+  // Front windows
+  for (let floor = 1; floor < height; floor += 2) {
+    for (let i = -width / 2 + 1; i < width / 2; i += 2) {
+      const windowMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(.85, 1, .08),
+        mat("#a8d6e7")
+      );
+      windowMesh.position.set(i, floor, depth / 2 + .05);
+      group.add(windowMesh);
+    }
+  }
+
+  group.position.set(x, 0, z);
+  scene.add(group);
+  return group;
+}
+
+// University
+building(0, -13, 25, 8, 8, "#f0d8d2");
+building(-18, -13, 8, 6, 9, "#e7c7d4");
+building(18, -13, 8, 6, 9, "#e7c7d4");
+
+// University sign
+const sign = new THREE.Mesh(
+  new THREE.BoxGeometry(10, 1.2, .25),
+  mat("#72546f")
+);
+sign.position.set(0, 6, -8.7);
+scene.add(sign);
+
+// Main pathway
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(9, 45),
+  pathMat
+);
+road.rotation.x = -Math.PI / 2;
+road.position.set(0, .015, 8);
+scene.add(road);
+
+// Trees
+function tree(x, z) {
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(.25, .35, 2),
+    mat("#76533d")
+  );
+  trunk.position.set(x, 1, z);
+  scene.add(trunk);
+
+  const leaves = new THREE.Mesh(
+    new THREE.SphereGeometry(1.4, 12, 10),
+    mat("#4f896c")
+  );
+  leaves.position.set(x, 2.8, z);
+  leaves.castShadow = true;
+  scene.add(leaves);
+}
+
+for (let i = -25; i <= 25; i += 5) {
+  tree(i, 8);
+  tree(i, -28);
+}
+
+// Pool
+const pool = new THREE.Mesh(
+  new THREE.BoxGeometry(12, .2, 18),
+  mat("#63c6e6")
+);
+pool.position.set(25, .1, -5);
+scene.add(pool);
+
+// Character
+let player;
+let selected = "female";
+
+function createCharacter(type) {
+  const character = new THREE.Group();
+
+  const skin = mat(type === "female" ? "#f3c6a9" : "#dba887");
+  const hair = mat(type === "female" ? "#39283c" : "#28253a");
+  const uniform = mat(type === "female" ? "#fff1ee" : "#f7eee8");
+  const pants = mat(type === "female" ? "#6c4b70" : "#35435e");
+  const black = mat("#252238");
+
+  function part(geometry, material, x, y, z) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    character.add(mesh);
+    return mesh;
+  }
+
+  // Legs
+  part(new THREE.CylinderGeometry(.19, .16, .85), pants, -.2, .55, 0);
+  part(new THREE.CylinderGeometry(.19, .16, .85), pants, .2, .55, 0);
+
+  // Shoes
+  part(new THREE.BoxGeometry(.34, .18, .48), black, -.2, .1, .08);
+  part(new THREE.BoxGeometry(.34, .18, .48), black, .2, .1, .08);
+
+  // Body
+  part(new THREE.BoxGeometry(.8, .95, .4), uniform, 0, 1.45, 0);
+
+  // Arms
+  part(new THREE.CapsuleGeometry(.13, .65, 4, 8), skin, -.52, 1.5, 0);
+  part(new THREE.CapsuleGeometry(.13, .65, 4, 8), skin, .52, 1.5, 0);
+
+  // Neck and face
+  part(new THREE.CylinderGeometry(.13, .13, .2), skin, 0, 2, 0);
+  part(new THREE.SphereGeometry(.4, 24, 24), skin, 0, 2.45, 0);
+
+  // Hair
+  part(new THREE.SphereGeometry(.43, 20, 16), hair, 0, 2.67, -.04);
+  part(new THREE.BoxGeometry(.75, .25, .55), hair, 0, 2.85, .02);
+
+  // Eyes
+  const eyes = mat("#30243d");
+  part(new THREE.SphereGeometry(.055, 12, 12), eyes, -.15, 2.48, .365);
+  part(new THREE.SphereGeometry(.055, 12, 12), eyes, .15, 2.48, .365);
+
+  // Uniform tie
+  part(new THREE.ConeGeometry(.09, .35, 4), mat("#9e536f"), 0, 1.68, .22);
+
+  // Female skirt
+  if (type === "female") {
+    part(new THREE.CylinderGeometry(.32, .48, .48, 12), pants, 0, 1, 0);
+  }
+
+  return character;
+}
+
+player = createCharacter(selected);
+scene.add(player);
+player.position.set(0, 0, 5);
+
+// Camera
+camera.position.set(0, 5, 12);
+camera.lookAt(player.position);
+
+// Controls
+let moveX = 0;
+let moveY = 0;
+let verticalSpeed = 0;
+let jumping = false;
+let cameraAngle = 0;
+
+const joystick = document.getElementById("joystick");
+const stick = document.getElementById("stick");
+
+let pointerActive = false;
+let pointerId = null;
+
+function updateJoystick(event) {
+  const rect = joystick.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+
+  let dx = event.clientX - cx;
+  let dy = event.clientY - cy;
+
+  const max = 36;
+  const length = Math.hypot(dx, dy);
+  if (length > max) {
+    dx = dx / length * max;
+    dy = dy / length * max;
+  }
+
+  stick.style.transform = `translate(${dx}px, ${dy}px)`;
+  moveX = dx / max;
+  moveY = dy / max;
+}
+
+joystick.addEventListener("pointerdown", (e) => {
+  pointerActive = true;
+  pointerId = e.pointerId;
+  joystick.setPointerCapture(pointerId);
+  updateJoystick(e);
+});
+
+joystick.addEventListener("pointermove", (e) => {
+  if (pointerActive && e.pointerId === pointerId) updateJoystick(e);
+});
+
+function stopJoystick() {
+  pointerActive = false;
+  moveX = 0;
+  moveY = 0;
+  stick.style.transform = "translate(0,0)";
+}
+
+joystick.addEventListener("pointerup", stopJoystick);
+joystick.addEventListener("pointercancel", stopJoystick);
+
+document.getElementById("jump").onclick = () => {
+  if (!jumping) {
+    verticalSpeed = 7;
+    jumping = true;
+  }
+};
+
+document.getElementById("act").onclick = () => {
+  showMessage("Welcome to VEYLORA UNIVERSITY!");
+};
+
+function showMessage(text) {
+  const el = document.getElementById("message");
+  el.textContent = text;
+  el.style.display = "block";
+  setTimeout(() => el.style.display = "none", 2500);
+}
+
+// Character selection
+document.getElementById("female").onclick = () => {
+  selected = "female";
+  showMessage("Female student selected");
+};
+
+document.getElementById("male").onclick = () => {
+  selected = "male";
+  showMessage("Male student selected");
+};
+
+document.getElementById("enter").onclick = () => {
+  document.getElementById("intro").classList.add("hidden");
+  document.getElementById("menu").classList.remove("hidden");
+};
+
+document.getElementById("play").onclick = () => {
+  scene.remove(player);
+  player = createCharacter(selected);
+  scene.add(player);
+  player.position.set(0, 0, 5);
+
+  document.getElementById("menu").classList.add("hidden");
+  document.getElementById("hud").style.display = "block";
+};
+
+document.getElementById("fullscreen").onclick = async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+    } else {
+      await document.exitFullscreen();
+    }
+  } catch (e) {
+    showMessage("Use your browser's fullscreen option.");
+  }
+};
+
+// Keyboard controls for PC
+const keys = {};
+window.addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const delta = Math.min(clock.getDelta(), .04);
+
+  let x = moveX;
+  let z = moveY;
+
+  if (keys["w"] || keys["arrowup"]) z = -1;
+  if (keys["s"] || keys["arrowdown"]) z = 1;
+  if (keys["a"] || keys["arrowleft"]) x = -1;
+  if (keys["d"] || keys["arrowright"]) x = 1;
+
+  const length = Math.hypot(x, z);
+  if (length > 0) {
+    x /= length;
+    z /= length;
+
+    const speed = 5;
+    player.position.x += x * speed * delta;
+    player.position.z += z * speed * delta;
+
+    player.rotation.y = Math.atan2(x, z);
+  }
+
+  // Jump physics
+  if (jumping) {
+    player.position.y += verticalSpeed * delta;
+    verticalSpeed -= 18 * delta;
+
+    if (player.position.y <= 0) {
+      player.position.y = 0;
+      verticalSpeed = 0;
+      jumping = false;
+    }
+  }
+
+  // Camera follow
+  const targetCamera = new THREE.Vector3(
+    player.position.x,
+    player.position.y + 4,
+    player.position.z + 8
+  );
+
+  camera.position.lerp(targetCamera, .08);
+  camera.lookAt(
+    player.position.x,
+    player.position.y + 1.5,
+    player.position.z
+  );
+
+  renderer.render(scene, camera);
+}
+
+animate();
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
