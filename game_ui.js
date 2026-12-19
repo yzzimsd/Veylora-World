@@ -79,7 +79,7 @@
     $("vw-music-volume").oninput=e=>{s.set("musicVolume",Number(e.target.value));window.AudioSystem?.setMusicVolume?.(Number(e.target.value)/100);};
     $("vw-sound-volume").oninput=e=>{s.set("soundVolume",Number(e.target.value));window.AudioSystem?.setEffectsVolume?.(Number(e.target.value)/100);};
     window.AudioSystem?.setMusic?.(!!s.get("musicEnabled"));window.AudioSystem?.setEffects?.(!!s.get("soundEnabled"));
-    $("vw-music").onchange=e=>{s.set("musicEnabled",e.target.checked);window.AudioSystem?.setMusic?.(e.target.checked);};
+    $("vw-music").onchange=e=>{s.set("musicEnabled",e.target.checked);window.AudioSystem?.setMusic?.(e.target.checked);if(e.target.checked)window.AudioSystem?.startMusic?.();else window.AudioSystem?.stopMusic?.();};
     $("vw-sound").onchange=e=>{s.set("soundEnabled",e.target.checked);window.AudioSystem?.setEffects?.(e.target.checked);};
     $("vw-reset").onclick=()=>{s.reset();open("settings");};
   }
@@ -173,6 +173,7 @@
   }
   function init(p, gender){
     ensureUI();player=p;startedAt=Date.now();lastPosition=p?.position?.clone?.()||null;
+    if(window.AudioSystem){window.AudioSystem.unlock().then(()=>{const cfg=window.SettingsSystem?.getAll?.()||{};window.AudioSystem.setMusic(cfg.musicEnabled!==false);window.AudioSystem.setEffects(cfg.soundEnabled!==false);window.AudioSystem.setMusicVolume((cfg.musicVolume??70)/100);window.AudioSystem.setEffectsVolume((cfg.soundVolume??80)/100);if(cfg.musicEnabled!==false)window.AudioSystem.startMusic();});}
     if(window.UniversitySystem && window.UniversitySystem.student.status!=="Enrolled"){
       window.UniversitySystem.enroll("New Student","Information Technology");
     }
