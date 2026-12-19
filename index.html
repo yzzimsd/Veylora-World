@@ -336,6 +336,7 @@ button:disabled {
 
 <script type="module">
 import * as THREE from "three";
+import { createCampusWorld } from "./campus_world.js";
 
 /* GAME SETUP */
 const game = document.getElementById("game");
@@ -390,159 +391,8 @@ ground.position.y = 0;
 ground.receiveShadow = true;
 scene.add(ground);
 
-/* BUILDING CREATOR */
-function createBuilding(x, z, color, width = 12, height = 9) {
-  const building = new THREE.Group();
-
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(width, height, 8),
-    new THREE.MeshStandardMaterial({
-      color: color
-    })
-  );
-
-  body.position.y = height / 2;
-  body.castShadow = true;
-  body.receiveShadow = true;
-  building.add(body);
-
-  const roof = new THREE.Mesh(
-    new THREE.BoxGeometry(width + 1, 0.5, 9),
-    new THREE.MeshStandardMaterial({
-      color: 0x51415e
-    })
-  );
-
-  roof.position.y = height + 0.25;
-  building.add(roof);
-
-  for (let i = 0; i < 3; i++) {
-    const windowMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(1.4, 2, 0.15),
-      new THREE.MeshStandardMaterial({
-        color: 0xbde6f2,
-        emissive: 0x29475a
-      })
-    );
-
-    windowMesh.position.set(
-      -width / 3 + i * (width / 3),
-      height / 2,
-      4.08
-    );
-
-    building.add(windowMesh);
-  }
-
-  building.position.set(x, 0, z);
-  scene.add(building);
-
-  return building;
-}
-
-/* CAMPUS BUILDINGS */
-createBuilding(0, -13, 0xe8c4c4, 18, 11);
-createBuilding(-20, -13, 0xd8c7e8, 12, 9);
-createBuilding(20, -13, 0xe9d5ad, 12, 9);
-
-/* CAMPUS SIGN */
-const sign = new THREE.Group();
-
-const signBase = new THREE.Mesh(
-  new THREE.BoxGeometry(8, 2, 0.5),
-  new THREE.MeshStandardMaterial({
-    color: 0x60476e
-  })
-);
-
-signBase.position.y = 2;
-sign.add(signBase);
-
-const signTextCanvas = document.createElement("canvas");
-signTextCanvas.width = 512;
-signTextCanvas.height = 128;
-
-const ctx = signTextCanvas.getContext("2d");
-ctx.fillStyle = "#60476e";
-ctx.fillRect(0, 0, 512, 128);
-ctx.fillStyle = "#fff0ed";
-ctx.font = "bold 42px Arial";
-ctx.textAlign = "center";
-ctx.fillText("VEYLORA UNIVERSITY", 256, 78);
-
-const signTexture = new THREE.CanvasTexture(signTextCanvas);
-
-const signLabel = new THREE.Mesh(
-  new THREE.PlaneGeometry(7.5, 1.7),
-  new THREE.MeshBasicMaterial({
-    map: signTexture,
-    transparent: true
-  })
-);
-
-signLabel.position.set(0, 2, 0.27);
-sign.add(signLabel);
-
-sign.position.set(0, 0, 5);
-scene.add(sign);
-
-/* PATHWAY */
-const path = new THREE.Mesh(
-  new THREE.PlaneGeometry(8, 50),
-  new THREE.MeshStandardMaterial({
-    color: 0xd8c6b6
-  })
-);
-
-path.rotation.x = -Math.PI / 2;
-path.position.set(0, 0.02, -15);
-scene.add(path);
-
-/* TREES */
-function createTree(x, z) {
-  const tree = new THREE.Group();
-
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.35, 0.5, 3, 8),
-    new THREE.MeshStandardMaterial({
-      color: 0x76513a
-    })
-  );
-
-  trunk.position.y = 1.5;
-  tree.add(trunk);
-
-  const leaves = new THREE.Mesh(
-    new THREE.SphereGeometry(2.1, 10, 10),
-    new THREE.MeshStandardMaterial({
-      color: 0x4f8d60
-    })
-  );
-
-  leaves.position.y = 4;
-  tree.add(leaves);
-
-  tree.position.set(x, 0, z);
-  scene.add(tree);
-}
-
-for (let i = -25; i <= 25; i += 10) {
-  createTree(i, 8);
-  createTree(i, -28);
-}
-
-/* POOL */
-const pool = new THREE.Mesh(
-  new THREE.BoxGeometry(12, 0.2, 7),
-  new THREE.MeshStandardMaterial({
-    color: 0x54b9d6,
-    metalness: 0.2,
-    roughness: 0.2
-  })
-);
-
-pool.position.set(25, 0.1, -5);
-scene.add(pool);
+/* DETAILED CAMPUS WORLD */
+const campusWorld = createCampusWorld(THREE, scene);
 
 /* PLAYER CHARACTER */
 function createCharacter(type) {
