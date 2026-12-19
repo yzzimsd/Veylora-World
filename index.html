@@ -161,6 +161,18 @@ button:disabled {
   pointer-events: none;
 }
 
+#cameraHint {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(40,30,55,.55);
+  color: #fff1e9;
+  padding: 8px 13px;
+  border-radius: 18px;
+  font-size: 11px;
+  white-space: nowrap;
+}
 #location {
   position: absolute;
   top: 15px;
@@ -302,6 +314,7 @@ button:disabled {
 
 <div id="hud">
   <div id="location">📍 University Campus</div>
+  <div id="cameraHint">DRAG ANYWHERE TO MOVE CAMERA</div>
   <div id="message"></div>
   <button id="saveNow">SAVE GAME</button>
   <button id="fullscreen">⛶ FULLSCREEN</button>
@@ -560,21 +573,47 @@ let joystickX = 0;
 let joystickY = 0;
 let keys = {};
 
-/* CAMERA */
+/* CAMERA — orbit freely by dragging the screen */
+let cameraYaw = 0;
+let cameraPitch = 0.28;
+const cameraDistance = 7.2;
+let cameraDragging = false;
+let lastCameraX = 0;
+let lastCameraY = 0;
+
+renderer.domElement.addEventListener("pointerdown", event => {
+  if (!gameStarted || event.pointerType === "touch" && event.target !== renderer.domElement) return;
+  cameraDragging = true;
+  lastCameraX = event.clientX;
+  lastCameraY = event.clientY;
+  renderer.domElement.setPointerCapture?.(event.pointerId);
+});
+renderer.domElement.addEventListener("pointermove", event => {
+  if (!cameraDragging) return;
+  const dx = event.clientX - lastCameraX;
+  const dy = event.clientY - lastCameraY;
+  lastCameraX = event.clientX;
+  lastCameraY = event.clientY;
+  cameraYaw -= dx * 0.006;
+  cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.004, -0.12, 0.82);
+});
+function stopCameraDrag() { cameraDragging = false; }
+renderer.domElement.addEventListener("pointerup", stopCameraDrag);
+renderer.domElement.addEventListener("pointercancel", stopCameraDrag);
+
 function updateCamera() {
   const target = new THREE.Vector3(
     player.position.x,
-    player.position.y + 1.35,
+    player.position.y + 1.25,
     player.position.z
   );
-
+  const horizontal = Math.cos(cameraPitch) * cameraDistance;
   const cameraPosition = new THREE.Vector3(
-    player.position.x,
-    player.position.y + 3.8,
-    player.position.z + 7.2
+    player.position.x + Math.sin(cameraYaw) * horizontal,
+    player.position.y + 1.4 + Math.sin(cameraPitch) * cameraDistance,
+    player.position.z + Math.cos(cameraYaw) * horizontal
   );
-
-  camera.position.lerp(cameraPosition, 0.08);
+  camera.position.lerp(cameraPosition, 0.12);
   camera.lookAt(target);
 }
 
@@ -899,11 +938,28 @@ function updatePlayer() {
   }
 
   player.userData.moving = length > 0.08;
-  player.position.x += moveX * playerSpeed;
-  player.position.z += moveZ * playerSpeed;
 
-  if (moveX !== 0 || moveZ !== 0) {
-    player.rotation.y = Math.atan2(moveX, moveZ);
+  // Movement follows the camera direction, like a third-person life simulator.
+  const c = Math.cos(cameraYaw);
+  const s = Math.sin(cameraYaw);
+  const worldX = moveX * c + moveZ * s;
+  const worldZ = -moveX * s + moveZ * c;
+  const stepX = worldX * playerSpeed;
+  const stepZ = worldZ * playerSpeed;
+
+  // Resolve each axis separately so the student slides along walls instead of
+  // passing through buildings or getting stuck at a corner.
+  const nextX = THREE.MathUtils.clamp(player.position.x + stepX, -55, 55);
+  if (!campusWorld.isBlocked(nextX, player.position.z, 0.48)) {
+    player.position.x = nextX;
+  }
+  const nextZ = THREE.MathUtils.clamp(player.position.z + stepZ, -55, 55);
+  if (!campusWorld.isBlocked(player.position.x, nextZ, 0.48)) {
+    player.position.z = nextZ;
+  }
+
+  if (Math.abs(worldX) + Math.abs(worldZ) > 0.01) {
+    player.rotation.y = Math.atan2(worldX, worldZ);
   }
 
   if (isJumping) {
