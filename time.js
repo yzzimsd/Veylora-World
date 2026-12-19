@@ -32,9 +32,11 @@ const TimeSystem = {
 
   getPeriod() {
     if (this.hour >= 5 && this.hour < 12) return "Morning";
-    if (this.hour >= 12 && this.hour < 17) return "Afternoon";
+    if (this.hour === 12) return "Noon";
+    if (this.hour > 12 && this.hour < 17) return "Afternoon";
     if (this.hour >= 17 && this.hour < 20) return "Evening";
-    return "Night";
+    if (this.hour >= 20) return "Night";
+    return "Midnight";
   },
 
   getWeekday() {
