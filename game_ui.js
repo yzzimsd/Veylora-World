@@ -98,7 +98,12 @@
     let classroom=null;
     if(window.ClassroomSystem){
       classroom=window.ClassroomSystem.getClassrooms().find(c=>c.name===course.name)||window.ClassroomSystem.createClassroom({name:course.name,room,teacher:lesson.teacher,subject:course.name});
-      if(classroom){window.ClassroomSystem.enterClassroom(classroom.id);if(!classroom.lessons.length)window.ClassroomSystem.addLesson(lesson.title,lesson.lesson);}
+      if(classroom){
+        window.ClassroomSystem.enterClassroom(classroom.id);
+        if(!classroom.lessons.length)window.ClassroomSystem.addLesson(lesson.title,lesson.lesson);
+        const classmates=(window.NPCSystem?.characters||[]).filter(npc=>npc.profession==="Student").slice(0,5);
+        classmates.forEach(npc=>window.ClassroomSystem.addStudent(npc.id));
+      }
     }
     u.recordAttendance(code,"Present");
     area.innerHTML='<div class="vw-row"><h4>'+safe(lesson.title)+'</h4><p><b>'+safe(lesson.teacher)+'</b> · '+safe(room)+'</p><p>'+safe(lesson.lesson)+'</p><p><b>Quick knowledge check</b><br>'+safe(lesson.question)+'</p>'+lesson.options.map((o,i)=>'<label style="display:block;margin:7px 0"><input type="radio" name="vw-quiz-'+safe(code)+'" value="'+i+'"> '+safe(o)+'</label>').join("")+'<button id="vw-submit-quiz">Submit answer</button><p id="vw-quiz-result">Attendance recorded. Complete the question to receive a score.</p></div>';
