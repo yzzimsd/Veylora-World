@@ -131,7 +131,26 @@
     if(followNPC&&player&&followNPC.group){const g=followNPC.group;const dx=player.position.x-g.position.x,dz=player.position.z-g.position.z;const len=Math.hypot(dx,dz);if(len>2.2){g.position.x+=dx/len*0.035;g.position.z+=dz/len*0.035;g.rotation.y=Math.atan2(dx,dz);}}
 
   }
-  function init(p){ensureUI();player=p;startedAt=Date.now();lastPosition=p?.position?.clone?.()||null;}
+  function init(p, gender){
+    ensureUI();player=p;startedAt=Date.now();lastPosition=p?.position?.clone?.()||null;
+    if(window.UniversitySystem && window.UniversitySystem.student.status!=="Enrolled"){
+      window.UniversitySystem.enroll("New Student","Information Technology");
+    }
+    if(window.BankSystem && !window.BankSystem.getAccount("PLAYER")){
+      window.BankSystem.createAccount("PLAYER",3000);
+    }
+    if(window.DormitorySystem && window.DormitorySystem.rooms.length===0){
+      const room=window.DormitorySystem.createRoom({building:gender==="male"?"male":"female",roomNumber:"204"});
+      window.DormitorySystem.assignResident(room.id,{id:"PLAYER",name:"New Student",role:"Player"});
+      const roommates=[
+        {id:"ROOMMATE_HANA",name:"Hana",role:"Roommate",personality:"Friendly",decor:["Pastel flowers","Photo wall"]},
+        {id:"ROOMMATE_YUNA",name:"Yuna",role:"Roommate",personality:"Studious",decor:["Bookshelf","Study lamp"]},
+        {id:"ROOMMATE_SOFIA",name:"Sofia",role:"Roommate",personality:"Energetic",decor:["Plushies","Colorful cushions"]}
+      ];
+      roommates.forEach(r=>window.DormitorySystem.assignResident(room.id,r));
+      window.VeyloraRoommates=roommates;
+    }
+  }
   window.VeyloraUI={init,open,close,tick,setNearbyNPC,getFollowTarget:()=>followNPC,statsHTML};
   window.VeyloraShowMessage=(m)=>{const el=$("message");if(el){el.textContent=m;el.style.display="block";setTimeout(()=>el.style.display="none",2500);}};
 })();
