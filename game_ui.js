@@ -63,19 +63,24 @@
   }
   function settingsHTML(){
     const s=window.SettingsSystem?.getAll?.()||{};
-    return '<p>Changes are saved on this device.</p><label>Graphics <select id="vw-quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label><br><label>Camera <select id="vw-camera"><option>Third Person</option><option>First Person</option></select></label><br><label>Music <input id="vw-music" type="checkbox"></label><label>Sound <input id="vw-sound" type="checkbox"></label><br><label>Auto-save <input id="vw-autosave" type="checkbox"></label><br><button id="vw-reset">Reset settings</button><p id="vw-settings-note">Settings apply where supported by the current build.</p>';
+    return '<p>Changes are saved on this device.</p><label>Graphics <select id="vw-quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label><br><label>Camera <select id="vw-camera"><option>Third Person</option><option>First Person</option></select></label><br><label>Music <input id="vw-music" type="checkbox"></label><label>Sound <input id="vw-sound" type="checkbox"></label><br><label>Auto-save <input id="vw-autosave" type="checkbox"></label><br><label>Music volume <input id="vw-music-volume" type="range" min="0" max="100"></label><br><label>Sound volume <input id="vw-sound-volume" type="range" min="0" max="100"></label><br><button id="vw-reset">Reset settings</button><p id="vw-settings-note">Settings apply where supported by the current build.</p>';
   }
   function bindSettings(){
     const s=window.SettingsSystem;
     if(!s)return;
     $("vw-quality").value=s.get("graphicsQuality")||"High";
     $("vw-camera").value=s.get("cameraMode")||"Third Person";
-    $("vw-music").checked=!!s.get("musicEnabled");$("vw-sound").checked=!!s.get("soundEnabled");$("vw-autosave").checked=!!s.get("autoSave");
+    $("vw-music").checked=!!s.get("musicEnabled");$("vw-sound").checked=!!s.get("soundEnabled");$("vw-autosave").checked=!!s.get("autoSave");$("vw-music-volume").value=s.get("musicVolume")??70;$("vw-sound-volume").value=s.get("soundVolume")??80;
     $("vw-quality").onchange=e=>{s.set("graphicsQuality",e.target.value);if(window.renderer)window.renderer.setPixelRatio(Math.min(devicePixelRatio,e.target.value==="Low"?1:e.target.value==="Medium"?1.35:2));};
     $("vw-camera").onchange=e=>{s.set("cameraMode",e.target.value);window.dispatchEvent(new CustomEvent("veylora:camera-mode",{detail:e.target.value}));};
     $("vw-music").onchange=e=>s.set("musicEnabled",e.target.checked);
     $("vw-sound").onchange=e=>s.set("soundEnabled",e.target.checked);
     $("vw-autosave").onchange=e=>s.set("autoSave",e.target.checked);
+    $("vw-music-volume").oninput=e=>{s.set("musicVolume",Number(e.target.value));window.AudioSystem?.setMusicVolume?.(Number(e.target.value)/100);};
+    $("vw-sound-volume").oninput=e=>{s.set("soundVolume",Number(e.target.value));window.AudioSystem?.setEffectsVolume?.(Number(e.target.value)/100);};
+    window.AudioSystem?.setMusic?.(!!s.get("musicEnabled"));window.AudioSystem?.setEffects?.(!!s.get("soundEnabled"));
+    $("vw-music").onchange=e=>{s.set("musicEnabled",e.target.checked);window.AudioSystem?.setMusic?.(e.target.checked);};
+    $("vw-sound").onchange=e=>{s.set("soundEnabled",e.target.checked);window.AudioSystem?.setEffects?.(e.target.checked);};
     $("vw-reset").onclick=()=>{s.reset();open("settings");};
   }
   function bindPhone(){
@@ -91,10 +96,21 @@
   function storeHTML(){
     const cars=window.VehicleSystem?.getDealership?.()||[];
     const homes=window.HousingSystem?.getProperties?.()||[];
+    const stores=window.ShoppingSystem?.getStores?.()||[];
+    const catalog=stores.map(store=>'<h4>'+safe(store.name)+'</h4>'+store.products.map(product=>'<div class="vw-row"><b>'+safe(product.name)+'</b> · '+money(product.price)+' <button data-buy-store="'+safe(store.id)+'" data-buy-product="'+safe(product.id)+'">Buy</button></div>').join("")).join("");
     const items=[...cars.map(x=>({name:x.name,type:x.type,price:x.price})),...homes.map(x=>({name:x.name,type:x.type,price:x.price}))];
-    return '<p>Browse the current vehicle and property catalogues. Purchases require a funded MyBank account.</p>'+items.map(x=>'<div class="vw-row"><b>'+safe(x.name)+'</b> · '+safe(x.type)+'<br>'+money(x.price)+'</div>').join("");
+    return '<p><b>MyBank balance:</b> '+money(window.BankSystem?.getAccount?.("PLAYER")?.balance||0)+'</p><h4>Shops</h4>'+catalog+'<h4>Vehicles & Properties catalogue</h4>'+items.map(x=>'<div class="vw-row"><b>'+safe(x.name)+'</b> · '+safe(x.type)+'<br>'+money(x.price)+'</div>').join("");
   }
-  function bindStore(){}
+  function bindStore(){
+    document.querySelectorAll("[data-buy-store]").forEach(b=>b.onclick=()=>{
+      const storeId=b.dataset.buyStore,productId=b.dataset.buyProduct;
+      const added=window.ShoppingSystem?.addToCart?.("PLAYER",storeId,productId,1);
+      if(!added){window.VeyloraShowMessage?.("Could not add this item to your cart.");return;}
+      const result=window.ShoppingSystem.checkout("PLAYER",storeId);
+      window.VeyloraShowMessage?.(result.success?"Purchased successfully! Remaining balance: "+money(result.remainingBalance):result.message);
+      open("store");
+    });
+  }
   function openPlace(placeName){
     ensureUI();
     const name=String(placeName||"Campus");
