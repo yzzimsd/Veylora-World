@@ -2,7 +2,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   let player = null, nearbyNPC = null, followNPC = null, opened = false;
-  let startedAt = 0, steps = 0, lastPosition = null;
+  let startedAt = 0, steps = 0, distanceTravelled = 0, lastPosition = null;
   const money = (n) => "₱" + Number(n || 0).toLocaleString("en-PH");
   const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   function ensureUI() {
@@ -151,7 +151,7 @@
   }
   function toggleFollow(){
     if(!nearbyNPC){window.VeyloraShowMessage?.("Move closer to someone first.");return;}
-    if(followNPC===nearbyNPC){followNPC=null;window.VeyloraShowMessage?.("They stopped following you.");}
+    if(followNPC?.data?.id===nearbyNPC?.data?.id){followNPC=null;window.VeyloraShowMessage?.("They stopped following you.");}
     else{followNPC=nearbyNPC;window.VeyloraShowMessage?.(nearbyNPC.data?.name+" will follow you.");}
   }
   function kick(){
@@ -166,7 +166,7 @@
     const d=t.getDate();
     const c=$("vw-clock");
     if(c)c.textContent=d.weekday.slice(0,3).toUpperCase()+" · "+t.getFormattedTime()+" · "+t.getPeriod().toUpperCase();
-    if(player&&lastPosition){const dist=player.position.distanceTo(lastPosition);if(dist>0.05)steps+=Math.max(1,Math.round(dist*2));}
+    if(player&&lastPosition){const dist=player.position.distanceTo(lastPosition);if(dist>0.001){distanceTravelled+=dist;steps=Math.floor(distanceTravelled/0.7);}}
     if(player){lastPosition=player.position.clone();}
     if(followNPC&&player&&followNPC.group){const g=followNPC.group;const dx=player.position.x-g.position.x,dz=player.position.z-g.position.z;const len=Math.hypot(dx,dz);if(len>2.2){g.position.x+=dx/len*0.035;g.position.z+=dz/len*0.035;g.rotation.y=Math.atan2(dx,dz);}}
 
