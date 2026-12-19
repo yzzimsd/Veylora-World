@@ -193,6 +193,62 @@ button:active {
 </head>
 
 <body>
+
+/* VEYLORA WORLD STARTUP */
+
+body {
+  background: #000;
+}
+
+#startupBlack {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000;
+  animation: blackReveal 1.8s ease forwards;
+}
+
+#screenMode {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 25px;
+  background: linear-gradient(135deg, #211a32, #59415f, #a87586);
+}
+
+#screenMode h2 {
+  font-size: clamp(25px, 6vw, 42px);
+  margin-bottom: 12px;
+  color: #fff0ed;
+}
+
+#screenMode p {
+  margin-bottom: 25px;
+  color: #f8dce8;
+}
+
+#screenMode button {
+  min-width: 220px;
+  padding: 16px 24px;
+}
+
+#screenMode .mode-note {
+  font-size: 11px;
+  margin-top: 20px;
+  max-width: 280px;
+  line-height: 1.6;
+}
+
+@keyframes blackReveal {
+  0% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
 <div id="game"></div>
 
 <div id="intro" class="screen">
