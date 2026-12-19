@@ -157,20 +157,20 @@ class SaveMenu {
 
     const slots = this.saves.getSlots();
 
-    const hasSave = slots.some(slot => slot && slot.data);
+    const hasSave = slots.some(slot => slot && slot.occupied);
     continueButton.disabled = !hasSave;
 
     slots.forEach((slot, index) => {
       const button = document.createElement("button");
       button.className = "save-slot";
 
-      const saved = slot && slot.data;
+      const saved = slot && slot.occupied;
 
       if (saved) {
-        const name = saved.playerName || "Player";
-        const location = saved.location || "Unknown location";
-        const date = saved.updatedAt
-          ? new Date(saved.updatedAt).toLocaleString()
+        const name = slot.playerName || "Player";
+        const location = slot.location || "Unknown location";
+        const date = slot.updatedAt
+          ? new Date(slot.updatedAt).toLocaleString()
           : "Date unavailable";
 
         button.innerHTML = `
@@ -207,7 +207,7 @@ class SaveMenu {
   continueGame() {
     const result = this.saves.continueGame();
 
-    if (!result) {
+    if (!result || !result.success) {
       alert("No saved game found.");
       return;
     }
@@ -223,7 +223,7 @@ class SaveMenu {
 
     const result = this.saves.loadSlot(this.selectedSlot);
 
-    if (!result) {
+    if (!result || !result.success) {
       alert("This save slot is empty.");
       this.refreshSlots();
       return;
