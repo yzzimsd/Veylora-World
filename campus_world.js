@@ -191,6 +191,103 @@ export function createCampusWorld(THREE, scene) {
     }
   }
 
+  // VEYLORA TOWN PROMENADE — a small, walkable drama-style town beside campus.
+  // A cross street links the main campus plaza to cafés, shops and student hangouts.
+  const townRoad = new THREE.Mesh(new THREE.PlaneGeometry(112, 12), mats.road);
+  townRoad.rotation.x = -Math.PI / 2;
+  townRoad.position.set(0, 0.012, 39);
+  scene.add(townRoad);
+  const northWalk = new THREE.Mesh(new THREE.PlaneGeometry(112, 4), mats.stone);
+  northWalk.rotation.x = -Math.PI / 2;
+  northWalk.position.set(0, 0.035, 31);
+  scene.add(northWalk);
+  const southWalk = northWalk.clone();
+  southWalk.position.z = 47;
+  scene.add(southWalk);
+  for (let x = -50; x <= 50; x += 8) {
+    box(scene, x, 0.045, 39, 4.2, 0.025, 0.22, mats.white, false);
+  }
+
+  function storefront(name, x, z, facade, awning) {
+    const g = new THREE.Group();
+    box(g, 0, 3.1, 0, 13, 6.2, 7.5, facade);
+    box(g, 0, 6.35, 0, 13.5, 0.35, 8, mats.roof);
+    // Tall shopfront glazing and warm framed entrance.
+    for (const xx of [-4.25, 0, 4.25]) {
+      box(g, xx, 2.45, 3.82, 3.65, 4.2, 0.12, mats.darkGlass, false);
+      box(g, xx - 1.9, 2.45, 3.94, 0.12, 4.45, 0.12, mats.trim, false);
+      box(g, xx + 1.9, 2.45, 3.94, 0.12, 4.45, 0.12, mats.trim, false);
+    }
+    box(g, 0, 5.55, 4.05, 12.2, 0.24, 0.35, awning);
+    box(g, 0, 6.9, 4.0, 10.5, 1.0, 0.22, mats.roof);
+    label(g, name, 0, 6.92, 4.15, 9.8);
+    // Decorative upper windows and planter boxes.
+    for (const xx of [-3.3, 3.3]) {
+      box(g, xx, 5.0, 3.86, 1.8, 1.1, 0.12, mats.glass, false);
+      box(g, xx, 4.35, 4.05, 2.2, 0.18, 0.5, mats.wood);
+    }
+    g.position.set(x, 0, z);
+    scene.add(g);
+    return g;
+  }
+
+  storefront("MOONLIGHT CAFE", -38, 53, mats.peach, mats.pink);
+  storefront("PETAL BOOKS", -13, 53, mats.cream, mats.lavender);
+  storefront("DAILY MART", 13, 53, mats.cream, mats.green);
+  storefront("VEY LORA MALL", 38, 53, mats.lavender, mats.peach);
+
+  // Cafe patio: tables, chairs, parasols and flower planters.
+  function patioSet(x, z) {
+    cylinder(scene, x, 0.85, z, 0.85, 0.85, 0.16, mats.wood, 16);
+    cylinder(scene, x, 0.43, z, 0.09, 0.12, 0.8, mats.roof, 10);
+    for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+      const cx = x + Math.cos(a) * 1.35;
+      const cz = z + Math.sin(a) * 1.35;
+      box(scene, cx, 0.48, cz, 0.65, 0.12, 0.65, mats.pink);
+      box(scene, cx, 0.25, cz, 0.12, 0.5, 0.12, mats.roof);
+    }
+    cylinder(scene, x, 2.45, z, 0.08, 0.08, 3.2, mats.roof, 8);
+    const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.8, 0.65, 8), mats.pink);
+    canopy.position.set(x, 4.1, z); scene.add(canopy);
+  }
+  patioSet(-39, 42); patioSet(-31, 42);
+
+  // Bus stop and street furniture for a lived-in town edge.
+  const stop = new THREE.Group();
+  for (const x of [-2.2, 2.2]) box(stop, x, 1.7, 0, 0.16, 3.4, 0.16, mats.roof);
+  box(stop, 0, 3.35, 0, 4.8, 0.18, 1.8, mats.roof);
+  box(stop, 0, 1.8, -0.82, 4.5, 2.7, 0.12, mats.glass, false);
+  box(stop, 0, 0.9, 0.35, 3.8, 0.18, 0.7, mats.wood);
+  label(stop, "VEY LORA TRANSIT", 0, 2.85, 0.08, 4.2);
+  stop.position.set(25, 0, 35); scene.add(stop);
+
+  // Decorative street trees and warm lanterns along the promenade.
+  for (const x of [-48, -24, 0, 24, 48]) {
+    createTree(x, 29, x % 48 === 0);
+    createTree(x, 49, x % 48 === 0);
+    lamp(x, 33);
+    lamp(x, 46);
+  }
+  bench(-22, 31); bench(22, 31);
+  for (const x of [-46, -21, 21, 46]) {
+    box(scene, x, 0.2, 31, 5, 0.4, 1.5, mats.wood, false);
+    for (let n = -1; n <= 1; n++) {
+      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.32, 7, 6), mats.pink);
+      flower.position.set(x + n * 1.3, 0.75, 31);
+      scene.add(flower);
+    }
+  }
+
+  // Campus entry arch and landscaped arrival boulevard.
+  const gate = new THREE.Group();
+  box(gate, -13, 3.4, 0, 1.1, 6.8, 1.2, mats.cream);
+  box(gate, 13, 3.4, 0, 1.1, 6.8, 1.2, mats.cream);
+  box(gate, 0, 6.8, 0, 27, 1.0, 1.5, mats.roof);
+  box(gate, 0, 6.8, 0.82, 22, 0.35, 0.12, mats.gold);
+  label(gate, "VEY LORA UNIVERSITY", 0, 6.9, 0.92, 18);
+  gate.position.set(0, 0, 22);
+  scene.add(gate);
+
   return {
     locations: [
       { name: "Veylora University", x: 0, z: -29 },
@@ -201,7 +298,12 @@ export function createCampusWorld(THREE, scene) {
       { name: "Arts & Activities", x: 0, z: -53 },
       { name: "Sports Court", x: 39, z: -29 },
       { name: "Swimming Pool", x: 40, z: -7 },
-      { name: "Campus Plaza", x: 0, z: 12 }
+      { name: "Campus Plaza", x: 0, z: 12 },
+      { name: "Moonlight Cafe", x: -38, z: 53 },
+      { name: "Petal Books", x: -13, z: 53 },
+      { name: "Daily Mart", x: 13, z: 53 },
+      { name: "Veylora Mall", x: 38, z: 53 },
+      { name: "Veylora Transit Stop", x: 25, z: 35 }
     ]
   };
 }
