@@ -741,7 +741,7 @@ function getNearbyPlace() {
 document.getElementById("act").addEventListener("click", () => {
   const place = getNearbyPlace();
   if (place) {
-    showMessage("You are visiting " + place.name + ". More activities will be added here.");
+    if (window.VeyloraUI) window.VeyloraUI.openPlace(place.name); else showMessage("Visiting " + place.name);
   } else {
     showMessage("Explore the campus and town to discover places.");
   }
