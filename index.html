@@ -211,26 +211,33 @@ button:disabled {
 
 #actions {
   position: absolute;
-  bottom: 28px;
-  right: 20px;
-  display: flex;
-  flex-direction: column;
+  bottom: 24px;
+  right: 18px;
+  display: grid;
+  grid-template-columns: 56px 56px;
+  grid-template-rows: 56px 56px;
+  gap: 5px;
   align-items: center;
+  justify-items: center;
   pointer-events: auto;
+  padding: 7px;
+  border-radius: 22px;
+  background: rgba(35,27,49,.18);
 }
 
 #actions button {
-  width: 65px;
-  height: 65px;
+  width: 54px;
+  height: 54px;
   padding: 0;
-  background: #4b3c65bb;
+  margin: 0;
+  background: #4b3c65dd;
   font-weight: bold;
 }
 
 #actions .small {
-  width: 52px;
-  height: 52px;
-  font-size: 12px;
+  width: 50px;
+  height: 50px;
+  font-size: 10px;
 }
 
 #fullscreen {
