@@ -287,6 +287,7 @@ button:disabled {
   <h1>VEYLORA WORLD</h1>
   <p class="subtitle">YOUR STORY STARTS HERE</p>
 
+  <p id="characterStatus" class="subtitle">Choose your student</p>
   <div id="characterChoice">
     <button id="female">Female Student</button>
     <button id="male">Male Student</button>
@@ -329,13 +330,17 @@ button:disabled {
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.0/lib/three-vrm.module.js"
   }
 }
 </script>
 
 <script type="module">
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import { createCampusWorld } from "./campus_world.js";
 
 /* GAME SETUP */
@@ -360,6 +365,9 @@ const renderer = new THREE.WebGLRenderer({
 
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -394,105 +402,105 @@ scene.add(ground);
 /* DETAILED CAMPUS WORLD */
 const campusWorld = createCampusWorld(THREE, scene);
 
-/* PLAYER CHARACTER */
+/* REAL VRM PLAYER CHARACTER — no primitive stick-figure fallback */
+const vrmLoader = new GLTFLoader();
+vrmLoader.crossOrigin = "anonymous";
+vrmLoader.register(parser => new VRMLoaderPlugin(parser));
+const characterClock = new THREE.Clock();
+const characterModels = {
+  female: "./sendagaya-shino.vrm",
+  male: "./sakurada-fumiriya.vrm"
+};
+let characterLoadNumber = 0;
+
 function createCharacter(type) {
-  const player = new THREE.Group();
+  const root = new THREE.Group();
+  root.userData.loadNumber = ++characterLoadNumber;
+  root.userData.vrm = null;
+  root.userData.ready = false;
+  root.userData.moving = false;
+  root.userData.bones = {};
+  const thisLoad = root.userData.loadNumber;
+  const status = document.getElementById("characterStatus");
+  if (status) status.textContent = "Loading your 3D character…";
 
-  const skin = new THREE.MeshStandardMaterial({
-    color: 0xf0c5a8
-  });
-
-  const uniform = new THREE.MeshStandardMaterial({
-    color: 0xf3e9e5
-  });
-
-  const dark = new THREE.MeshStandardMaterial({
-    color: 0x49364e
-  });
-
-  const hairMaterial = new THREE.MeshStandardMaterial({
-    color: type === "female" ? 0x35252d : 0x29252a
-  });
-
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(0.9, 1.2, 0.5),
-    uniform
-  );
-
-  body.position.y = 1.65;
-  player.add(body);
-
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.38, 16, 16),
-    skin
-  );
-
-  head.position.y = 2.55;
-  player.add(head);
-
-  const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.4, 16, 12),
-    hairMaterial
-  );
-
-  hair.scale.set(1.05, 0.75, 1.05);
-  hair.position.y = 2.78;
-  player.add(hair);
-
-  const leftEye = new THREE.Mesh(
-    new THREE.SphereGeometry(0.045, 8, 8),
-    dark
-  );
-
-  leftEye.position.set(-0.13, 2.57, 0.34);
-  player.add(leftEye);
-
-  const rightEye = leftEye.clone();
-  rightEye.position.x = 0.13;
-  player.add(rightEye);
-
-  const leftArm = new THREE.Mesh(
-    new THREE.BoxGeometry(0.22, 0.9, 0.25),
-    uniform
-  );
-
-  leftArm.position.set(-0.58, 1.7, 0);
-  player.add(leftArm);
-
-  const rightArm = leftArm.clone();
-  rightArm.position.x = 0.58;
-  player.add(rightArm);
-
-  const leftLeg = new THREE.Mesh(
-    new THREE.BoxGeometry(0.3, 0.9, 0.35),
-    dark
-  );
-
-  leftLeg.position.set(-0.23, 0.55, 0);
-  player.add(leftLeg);
-
-  const rightLeg = leftLeg.clone();
-  rightLeg.position.x = 0.23;
-  player.add(rightLeg);
-
-  if (type === "female") {
-    const skirt = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.48, 0.58, 0.45, 8),
-      dark
-    );
-
-    skirt.position.y = 1.05;
-    player.add(skirt);
-  }
-
-  player.traverse(object => {
-    if (object.isMesh) {
-      object.castShadow = true;
-      object.receiveShadow = true;
+  vrmLoader.load(characterModels[type] || characterModels.female, gltf => {
+    const vrm = gltf.userData.vrm;
+    if (!vrm) {
+      if (status) status.textContent = "This model could not be read as a VRM file.";
+      return;
     }
+    if (root.userData.loadNumber !== thisLoad) return;
+
+    try {
+      VRMUtils.removeUnnecessaryVertices(gltf.scene);
+      VRMUtils.combineSkeletons(gltf.scene);
+    } catch (optimizationError) {
+      console.warn("Optional VRM optimization skipped:", optimizationError);
+    }
+
+    vrm.scene.traverse(object => {
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+        object.frustumCulled = false;
+      }
+    });
+
+    const bounds = new THREE.Box3().setFromObject(vrm.scene);
+    const size = new THREE.Vector3();
+    bounds.getSize(size);
+    const height = Math.max(size.y, 0.1);
+    const scale = 2.25 / height;
+    vrm.scene.scale.setScalar(scale);
+    vrm.scene.position.y = -bounds.min.y * scale;
+    root.add(vrm.scene);
+    root.userData.vrm = vrm;
+    root.userData.ready = true;
+
+    if (vrm.humanoid && typeof vrm.humanoid.getNormalizedBoneNode === "function") {
+      const names = ["leftUpperArm", "rightUpperArm", "leftUpperLeg", "rightUpperLeg"];
+      names.forEach(name => {
+        const bone = vrm.humanoid.getNormalizedBoneNode(name);
+        if (bone) root.userData.bones[name] = {
+          node: bone,
+          x: bone.rotation.x,
+          y: bone.rotation.y,
+          z: bone.rotation.z
+        };
+      });
+    }
+    if (status) status.textContent = "3D character ready";
+    showMessage(type === "female" ? "Female student ready!" : "Male student ready!");
+  }, progress => {
+    if (status && progress.total) {
+      status.textContent = "Loading 3D character… " + Math.round(progress.loaded / progress.total * 100) + "%";
+    }
+  }, error => {
+    console.error("VRM character failed to load:", error);
+    if (status) status.textContent = "Could not load the 3D model. Check your connection and refresh.";
+    showMessage("Character model failed to load. Please refresh and try again.");
   });
 
-  return player;
+  return root;
+}
+
+function updateCharacterRig(delta) {
+  if (!player || !player.userData.vrm) return;
+  const vrm = player.userData.vrm;
+  const t = performance.now() * 0.001;
+  const moving = player.userData.moving;
+  const swing = moving ? Math.sin(t * 10) * 0.48 : Math.sin(t * 1.8) * 0.025;
+  const bones = player.userData.bones || {};
+  const setZ = (name, value) => {
+    const item = bones[name];
+    if (item) item.node.rotation.z = item.z + value;
+  };
+  setZ("leftUpperArm", moving ? -swing : swing);
+  setZ("rightUpperArm", moving ? swing : -swing);
+  setZ("leftUpperLeg", moving ? swing * 0.72 : 0);
+  setZ("rightUpperLeg", moving ? -swing * 0.72 : 0);
+  vrm.update(delta);
 }
 
 /* PLAYER STATE */
@@ -516,7 +524,7 @@ let keys = {};
 function updateCamera() {
   const target = new THREE.Vector3(
     player.position.x,
-    player.position.y + 2.5,
+    player.position.y + 1.35,
     player.position.z
   );
 
