@@ -129,7 +129,7 @@
     if(player&&lastPosition){const dist=player.position.distanceTo(lastPosition);if(dist>0.05)steps+=Math.max(1,Math.round(dist*2));}
     if(player){lastPosition=player.position.clone();}
     if(followNPC&&player&&followNPC.group){const g=followNPC.group;const dx=player.position.x-g.position.x,dz=player.position.z-g.position.z;const len=Math.hypot(dx,dz);if(len>2.2){g.position.x+=dx/len*0.035;g.position.z+=dz/len*0.035;g.rotation.y=Math.atan2(dx,dz);}}
-    if(opened&&$("vw-panel")?.querySelector("h3")?.textContent==="Player Statistics")open("stats");
+
   }
   function init(p){ensureUI();player=p;startedAt=Date.now();lastPosition=p?.position?.clone?.()||null;}
   window.VeyloraUI={init,open,close,tick,setNearbyNPC,getFollowTarget:()=>followNPC,statsHTML};
