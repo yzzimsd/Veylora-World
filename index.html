@@ -500,7 +500,8 @@ function createCharacter(type) {
   const status = document.getElementById("characterStatus");
   if (status) status.textContent = "Loading your 3D character…";
 
-  vrmLoader.load(characterModels[type] || characterModels.female, gltf => {
+  const modelUrl = new URL(characterModels[type] || characterModels.female, import.meta.url).href;
+  vrmLoader.load(modelUrl, gltf => {
     const vrm = gltf.userData.vrm;
     if (!vrm) {
       if (status) status.textContent = "This model could not be read as a VRM file.";
@@ -535,6 +536,8 @@ function createCharacter(type) {
     const scale = 2.25 / height;
     vrm.scene.scale.setScalar(scale);
     vrm.scene.position.y = -bounds.min.y * scale;
+    vrm.scene.visible = true;
+    root.visible = true;
     root.add(vrm.scene);
     createCampusNPCs(vrm);
     root.userData.vrm = vrm;
@@ -553,6 +556,7 @@ function createCharacter(type) {
       });
     }
     if (status) status.textContent = "3D character ready";
+    console.info("VEYLORA VRM READY", { type, modelUrl, height, scale });
     showMessage(type === "female" ? "Female student ready!" : "Male student ready!");
   }, progress => {
     if (status && progress.total) {
@@ -561,6 +565,8 @@ function createCharacter(type) {
   }, error => {
     console.error("VRM character failed to load:", error);
     if (status) status.textContent = "Could not load the 3D model. Check your connection and refresh.";
+    const hudStatus = document.getElementById("vw-character-status");
+    if (hudStatus) { hudStatus.style.display = "block"; hudStatus.textContent = "3D MODEL FAILED TO LOAD"; }
     showMessage("Character model failed to load. Please refresh and try again.");
   });
 
