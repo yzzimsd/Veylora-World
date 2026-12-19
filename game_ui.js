@@ -9,10 +9,13 @@
     if ($("vw-tools")) return;
     const style=document.createElement("style");
     style.textContent=`
-      #vw-tools{position:absolute;top:58px;right:10px;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:min(72vw,520px);pointer-events:auto}
+      #vw-tools{position:absolute;top:58px;right:10px;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:min(58vw,420px);pointer-events:auto}
       #vw-tools button{margin:0;padding:8px 10px;font-size:11px;background:#302640dc;border:1px solid #f6d5e1}
       #vw-clock{position:absolute;top:58px;left:12px;background:#302640dc;border:1px solid #f6d5e1;border-radius:12px;padding:8px 11px;font-size:11px;color:#fff}
-      #vw-panel{position:absolute;top:105px;right:10px;width:min(350px,calc(100vw - 20px));max-height:65vh;overflow:auto;display:none;pointer-events:auto;background:rgba(35,27,49,.96);border:1px solid #f3cbd9;border-radius:16px;padding:14px;color:#fff;box-shadow:0 12px 35px #0008}
+      #vw-panel{position:absolute;top:105px;left:10px;right:auto;width:min(300px,calc(100vw - 20px));max-height:65vh;overflow:auto;display:none;pointer-events:auto;background:rgba(35,27,49,.96);border:1px solid #f3cbd9;border-radius:16px;padding:14px;color:#fff;box-shadow:0 12px 35px #0008}
+      #vw-follow,#vw-kick{pointer-events:auto;margin:2px;width:52px;height:52px;padding:0;border-radius:50%;font-size:10px;background:#59436fdd;border:1px solid #f6d5e1}
+      #vw-follow.active{background:#9a5879}
+      #vw-character-status{position:absolute;left:50%;top:48px;transform:translateX(-50%);padding:7px 12px;border-radius:12px;background:#302640dd;color:#fff0e8;font-size:11px;pointer-events:none;display:none}
       #vw-panel h3{font-size:17px;margin:0 0 10px;color:#ffe5ed}
       #vw-panel p{font-size:12px;line-height:1.5;margin:7px 0}
       #vw-panel button,#vw-panel select,#vw-panel input{pointer-events:auto;margin:4px 3px;padding:8px 10px;border-radius:10px;border:1px solid #e7c8d7;background:#59465f;color:white;font-size:12px;max-width:100%}
@@ -21,15 +24,22 @@
       #vw-panel .vw-bar{height:7px;background:#ffffff30;border-radius:9px;overflow:hidden;margin-top:4px}
       #vw-panel .vw-fill{height:100%;background:#efb7ca}
       #vw-panel label{display:inline-block;font-size:12px;margin:5px 0}
-      @media(max-width:600px){#vw-tools{top:92px;right:8px;max-width:68vw}#vw-tools button{font-size:10px;padding:7px 8px}#vw-clock{top:58px}#vw-panel{top:145px}}
+      @media(max-width:600px){#vw-tools{top:58px;right:8px;max-width:58vw}#vw-tools button{font-size:10px;padding:7px 8px}#vw-clock{top:58px}#vw-panel{top:105px;left:8px;width:min(280px,calc(100vw - 16px))}#vw-character-status{top:92px}}
     `;
     document.head.appendChild(style);
     const hud=$("hud");
     const clock=document.createElement("div");clock.id="vw-clock";clock.textContent="MON · 07:00 · MORNING";hud.appendChild(clock);
     const tools=document.createElement("div");tools.id="vw-tools";
-    tools.innerHTML='<button data-panel="phone">📱 MyPhone</button><button data-panel="stats">📊 Stats</button><button data-panel="settings">⚙ Settings</button><button data-panel="store">🛍 Store</button><button id="vw-talk">💬 Talk</button><button id="vw-follow">👥 Follow</button><button id="vw-kick">🦵 Kick</button>';
+    tools.innerHTML='<button data-panel="phone">📱 MyPhone</button><button data-panel="stats">📊 Stats</button><button data-panel="settings">⚙ Settings</button><button data-panel="store">🛍 Store</button><button id="vw-talk">💬 Talk</button>';
     hud.appendChild(tools);
     const panel=document.createElement("div");panel.id="vw-panel";hud.appendChild(panel);
+    const status=document.createElement("div");status.id="vw-character-status";status.textContent="Loading 3D character…";hud.appendChild(status);
+    const actionButtons=document.getElementById("actions");
+    if(actionButtons&&!$("vw-follow")){
+      const follow=document.createElement("button");follow.id="vw-follow";follow.className="small";follow.textContent="FOLLOW";
+      const kick=document.createElement("button");kick.id="vw-kick";kick.className="small";kick.textContent="KICK";
+      actionButtons.insertBefore(follow,$("act"));actionButtons.insertBefore(kick,$("act"));
+    }
     tools.querySelectorAll("[data-panel]").forEach(b=>b.addEventListener("click",()=>open(b.dataset.panel)));
     $("vw-talk").addEventListener("click",talk);
     $("vw-follow").addEventListener("click",toggleFollow);
@@ -150,16 +160,17 @@
     });
   }
   function toggleFollow(){
-    if(!nearbyNPC){window.VeyloraShowMessage?.("Move closer to someone first.");return;}
-    if(followNPC?.data?.id===nearbyNPC?.data?.id){followNPC=null;window.VeyloraShowMessage?.("They stopped following you.");}
-    else{followNPC=nearbyNPC;window.VeyloraShowMessage?.(nearbyNPC.data?.name+" will follow you.");}
+    const button=$("vw-follow");
+    if(followNPC){const oldName=followNPC.data?.name||"Student";followNPC=null;if(button){button.classList.remove("active");button.textContent="FOLLOW";}window.VeyloraShowMessage?.(oldName+" stopped following you.");return;}
+    if(!nearbyNPC){window.VeyloraShowMessage?.("Move closer to a visible student first.");return;}
+    followNPC=nearbyNPC;if(button){button.classList.add("active");button.textContent="STOP";}window.VeyloraShowMessage?.(nearbyNPC.data?.name+" is following you.");
   }
   function kick(){
     if(!player){return;}
     player.userData.kickUntil=performance.now()+550;
     window.VeyloraShowMessage?.("Kick action!");
   }
-  function setNearbyNPC(npc){nearbyNPC=npc;const b=$("vw-talk");if(b)b.textContent=npc?"💬 Talk: "+npc.data.name:"💬 Talk";}
+  function setNearbyNPC(npc){nearbyNPC=npc;const b=$("vw-talk");if(b)b.textContent=npc?"💬 Talk: "+npc.data.name:"💬 Talk";const f=$("vw-follow");if(f&&!followNPC)f.textContent=npc?"FOLLOW":"FOLLOW";}
   function tick(){
     if(!window.TimeSystem)return;
     const t=window.TimeSystem;
@@ -173,6 +184,9 @@
   }
   function init(p, gender){
     ensureUI();player=p;startedAt=Date.now();lastPosition=p?.position?.clone?.()||null;
+    const status=$("vw-character-status");if(status){status.style.display="block";status.textContent="Loading your 3D character…";}
+    const checkReady=()=>{if(!status)return;if(player?.userData?.ready){status.textContent="3D character ready";setTimeout(()=>{if(status)status.style.display="none";},2200);}else if(gameActive()){status.textContent="Loading 3D character…";setTimeout(checkReady,900);}};
+    setTimeout(checkReady,900);
     if(window.AudioSystem){window.AudioSystem.unlock().then(()=>{const cfg=window.SettingsSystem?.getAll?.()||{};window.AudioSystem.setMusic(cfg.musicEnabled!==false);window.AudioSystem.setEffects(cfg.soundEnabled!==false);window.AudioSystem.setMusicVolume((cfg.musicVolume??70)/100);window.AudioSystem.setEffectsVolume((cfg.soundVolume??80)/100);if(cfg.musicEnabled!==false)window.AudioSystem.startMusic();});}
     if(window.UniversitySystem && window.UniversitySystem.student.status!=="Enrolled"){
       window.UniversitySystem.enroll("New Student","Information Technology");
@@ -192,6 +206,7 @@
       window.VeyloraRoommates=roommates;
     }
   }
+  function gameActive(){return !!document.getElementById("hud")&&document.getElementById("hud").style.display!=="none";}
   window.VeyloraUI={init,open,close,tick,setNearbyNPC,openPlace,getFollowTarget:()=>followNPC,statsHTML};
   window.VeyloraShowMessage=(m)=>{const el=$("message");if(el){el.textContent=m;el.style.display="block";setTimeout(()=>el.style.display="none",2500);}};
 })();
