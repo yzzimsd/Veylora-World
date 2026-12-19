@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -74,12 +75,75 @@ button:active {
   background: rgba(255,255,255,.38);
 }
 
+button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Startup screen */
+#startupBlack {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000;
+  opacity: 1;
+  transition: opacity .8s ease;
+}
+
+#screenMode {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 25px;
+  background: linear-gradient(135deg, #211a32, #59415f, #a87586);
+}
+
+#screenMode h2 {
+  font-size: clamp(25px, 6vw, 42px);
+  margin-bottom: 12px;
+  color: #fff0ed;
+}
+
+#screenMode p {
+  margin-bottom: 25px;
+  color: #f8dce8;
+}
+
+#screenMode button {
+  min-width: 220px;
+  padding: 16px 24px;
+}
+
+#screenMode .mode-note {
+  font-size: 11px;
+  margin-top: 20px;
+  max-width: 280px;
+  line-height: 1.6;
+}
+
+/* Main menu */
 #menu {
   gap: 12px;
 }
 
 #menu button {
-  min-width: 190px;
+  min-width: 210px;
+}
+
+#characterChoice {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  margin: 20px;
 }
 
 #credit {
@@ -89,6 +153,7 @@ button:active {
   opacity: .8;
 }
 
+/* Game HUD */
 #hud {
   display: none;
   position: fixed;
@@ -161,6 +226,15 @@ button:active {
   padding: 9px 13px;
 }
 
+#saveNow {
+  position: absolute;
+  top: 12px;
+  right: 145px;
+  pointer-events: auto;
+  padding: 9px 13px;
+  font-size: 12px;
+}
+
 #message {
   position: absolute;
   top: 65px;
@@ -173,19 +247,12 @@ button:active {
   display: none;
 }
 
-#characterChoice {
-  display: flex;
-  flex-direction: row;
-  gap: 10px;
-  margin: 20px;
-}
-
-.hidden {
+#rotate.hidden {
   display: none !important;
 }
 
 @media (orientation: portrait) {
-  #rotate {
+  #rotate:not(.hidden) {
     display: flex;
   }
 }
@@ -194,64 +261,22 @@ button:active {
 
 <body>
 
-/* VEYLORA WORLD STARTUP */
+<div id="startupBlack"></div>
 
-body {
-  background: #000;
-}
-
-#startupBlack {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: #000;
-  animation: blackReveal 1.8s ease forwards;
-}
-
-#screenMode {
-  position: fixed;
-  inset: 0;
-  z-index: 99;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 25px;
-  background: linear-gradient(135deg, #211a32, #59415f, #a87586);
-}
-
-#screenMode h2 {
-  font-size: clamp(25px, 6vw, 42px);
-  margin-bottom: 12px;
-  color: #fff0ed;
-}
-
-#screenMode p {
-  margin-bottom: 25px;
-  color: #f8dce8;
-}
-
-#screenMode button {
-  min-width: 220px;
-  padding: 16px 24px;
-}
-
-#screenMode .mode-note {
-  font-size: 11px;
-  margin-top: 20px;
-  max-width: 280px;
-  line-height: 1.6;
-}
-
-@keyframes blackReveal {
-  0% { opacity: 1; }
-  100% { opacity: 0; visibility: hidden; }
-}
+<div id="screenMode" class="hidden">
+  <h2>VEYLORA WORLD</h2>
+  <p>Choose your screen experience.</p>
+  <button id="startFullscreen">START IN FULLSCREEN</button>
+  <button id="startWindowed">WINDOWED MODE</button>
+  <p class="mode-note">
+    Fullscreen availability depends on your browser and device.
+    You can still play in windowed mode.
+  </p>
+</div>
 
 <div id="game"></div>
 
-<div id="intro" class="screen">
+<div id="intro" class="screen hidden">
   <div class="subtitle">A WORLD WHERE EVERYONE BELONGS</div>
   <h1>VEYLORA<br>WORLD</h1>
   <p class="subtitle">EXPLORE. CONNECT. EXPERIENCE. BELONG.</p>
@@ -262,18 +287,23 @@ body {
 <div id="menu" class="screen hidden">
   <h1>VEYLORA WORLD</h1>
   <p class="subtitle">YOUR STORY STARTS HERE</p>
+
   <div id="characterChoice">
     <button id="female">Female Student</button>
     <button id="male">Male Student</button>
   </div>
-  <button id="play">PLAY ALONE</button>
+
+  <button id="play">NEW GAME — PLAY ALONE</button>
+  <button id="openSaves">CONTINUE / LOAD GAME</button>
   <button id="online" disabled>PLAY ONLINE — COMING LATER</button>
+
   <p class="subtitle">Version 0.1 — First Foundation</p>
 </div>
 
 <div id="hud">
   <div id="location">📍 University Campus</div>
   <div id="message"></div>
+  <button id="saveNow">SAVE GAME</button>
   <button id="fullscreen">⛶ FULLSCREEN</button>
 
   <div id="joystick">
@@ -291,6 +321,12 @@ body {
   <p>Please rotate your phone horizontally.</p>
 </div>
 
+
+<!-- SAVE SYSTEM FILES -->
+<script src="saving.js"></script>
+<script src="save_menu.js"></script>
+
+<!-- THREE.JS IMPORT -->
 <script type="importmap">
 {
   "imports": {
@@ -302,381 +338,702 @@ body {
 <script type="module">
 import * as THREE from "three";
 
+/* GAME SETUP */
+const game = document.getElementById("game");
+
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#a9c9df");
-scene.fog = new THREE.Fog("#a9c9df", 35, 100);
+scene.background = new THREE.Color(0xa9c9df);
+scene.fog = new THREE.Fog(0xa9c9df, 45, 120);
 
 const camera = new THREE.PerspectiveCamera(
-  65, window.innerWidth / window.innerHeight, .1, 150
+  65,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  300
 );
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+camera.position.set(0, 5, 9);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.getElementById("game").appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x65718b, 2));
+game.appendChild(renderer.domElement);
 
-const sun = new THREE.DirectionalLight(0xfff1dc, 2.5);
-sun.position.set(-15, 25, 15);
-sun.castShadow = true;
-scene.add(sun);
+/* LIGHTING */
+const ambient = new THREE.HemisphereLight(
+  0xffffff,
+  0x6b755c,
+  2
+);
+scene.add(ambient);
 
-// Materials
-const mat = (color) => new THREE.MeshStandardMaterial({ color });
+const sunlight = new THREE.DirectionalLight(0xffffff, 2);
+sunlight.position.set(-20, 35, 15);
+sunlight.castShadow = true;
+scene.add(sunlight);
 
-const grass = mat("#80a879");
-const pathMat = mat("#d6c6b4");
-const wall = mat("#f1e4df");
-const roof = mat("#8d6077");
-const dark = mat("#34334c");
-
-// Ground
+/* GROUND */
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(120, 120),
-  grass
+  new THREE.MeshStandardMaterial({
+    color: 0x77a66a
+  })
 );
+
 ground.rotation.x = -Math.PI / 2;
+ground.position.y = 0;
 ground.receiveShadow = true;
 scene.add(ground);
 
-function building(x, z, width, height, depth, color) {
-  const group = new THREE.Group();
+/* BUILDING CREATOR */
+function createBuilding(x, z, color, width = 12, height = 9) {
+  const building = new THREE.Group();
 
   const body = new THREE.Mesh(
-    new THREE.BoxGeometry(width, height, depth),
-    mat(color)
+    new THREE.BoxGeometry(width, height, 8),
+    new THREE.MeshStandardMaterial({
+      color: color
+    })
   );
+
   body.position.y = height / 2;
   body.castShadow = true;
   body.receiveShadow = true;
-  group.add(body);
+  building.add(body);
 
-  const top = new THREE.Mesh(
-    new THREE.BoxGeometry(width + .5, .5, depth + .5),
-    roof
+  const roof = new THREE.Mesh(
+    new THREE.BoxGeometry(width + 1, 0.5, 9),
+    new THREE.MeshStandardMaterial({
+      color: 0x51415e
+    })
   );
-  top.position.y = height + .25;
-  group.add(top);
 
-  // Front windows
-  for (let floor = 1; floor < height; floor += 2) {
-    for (let i = -width / 2 + 1; i < width / 2; i += 2) {
-      const windowMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(.85, 1, .08),
-        mat("#a8d6e7")
-      );
-      windowMesh.position.set(i, floor, depth / 2 + .05);
-      group.add(windowMesh);
-    }
+  roof.position.y = height + 0.25;
+  building.add(roof);
+
+  for (let i = 0; i < 3; i++) {
+    const windowMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.4, 2, 0.15),
+      new THREE.MeshStandardMaterial({
+        color: 0xbde6f2,
+        emissive: 0x29475a
+      })
+    );
+
+    windowMesh.position.set(
+      -width / 3 + i * (width / 3),
+      height / 2,
+      4.08
+    );
+
+    building.add(windowMesh);
   }
 
-  group.position.set(x, 0, z);
-  scene.add(group);
-  return group;
+  building.position.set(x, 0, z);
+  scene.add(building);
+
+  return building;
 }
 
-// University
-building(0, -13, 25, 8, 8, "#f0d8d2");
-building(-18, -13, 8, 6, 9, "#e7c7d4");
-building(18, -13, 8, 6, 9, "#e7c7d4");
+/* CAMPUS BUILDINGS */
+createBuilding(0, -13, 0xe8c4c4, 18, 11);
+createBuilding(-20, -13, 0xd8c7e8, 12, 9);
+createBuilding(20, -13, 0xe9d5ad, 12, 9);
 
-// University sign
-const sign = new THREE.Mesh(
-  new THREE.BoxGeometry(10, 1.2, .25),
-  mat("#72546f")
+/* CAMPUS SIGN */
+const sign = new THREE.Group();
+
+const signBase = new THREE.Mesh(
+  new THREE.BoxGeometry(8, 2, 0.5),
+  new THREE.MeshStandardMaterial({
+    color: 0x60476e
+  })
 );
-sign.position.set(0, 6, -8.7);
+
+signBase.position.y = 2;
+sign.add(signBase);
+
+const signTextCanvas = document.createElement("canvas");
+signTextCanvas.width = 512;
+signTextCanvas.height = 128;
+
+const ctx = signTextCanvas.getContext("2d");
+ctx.fillStyle = "#60476e";
+ctx.fillRect(0, 0, 512, 128);
+ctx.fillStyle = "#fff0ed";
+ctx.font = "bold 42px Arial";
+ctx.textAlign = "center";
+ctx.fillText("VEYLORA UNIVERSITY", 256, 78);
+
+const signTexture = new THREE.CanvasTexture(signTextCanvas);
+
+const signLabel = new THREE.Mesh(
+  new THREE.PlaneGeometry(7.5, 1.7),
+  new THREE.MeshBasicMaterial({
+    map: signTexture,
+    transparent: true
+  })
+);
+
+signLabel.position.set(0, 2, 0.27);
+sign.add(signLabel);
+
+sign.position.set(0, 0, 5);
 scene.add(sign);
 
-// Main pathway
-const road = new THREE.Mesh(
-  new THREE.PlaneGeometry(9, 45),
-  pathMat
+/* PATHWAY */
+const path = new THREE.Mesh(
+  new THREE.PlaneGeometry(8, 50),
+  new THREE.MeshStandardMaterial({
+    color: 0xd8c6b6
+  })
 );
-road.rotation.x = -Math.PI / 2;
-road.position.set(0, .015, 8);
-scene.add(road);
 
-// Trees
-function tree(x, z) {
+path.rotation.x = -Math.PI / 2;
+path.position.set(0, 0.02, -15);
+scene.add(path);
+
+/* TREES */
+function createTree(x, z) {
+  const tree = new THREE.Group();
+
   const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(.25, .35, 2),
-    mat("#76533d")
+    new THREE.CylinderGeometry(0.35, 0.5, 3, 8),
+    new THREE.MeshStandardMaterial({
+      color: 0x76513a
+    })
   );
-  trunk.position.set(x, 1, z);
-  scene.add(trunk);
+
+  trunk.position.y = 1.5;
+  tree.add(trunk);
 
   const leaves = new THREE.Mesh(
-    new THREE.SphereGeometry(1.4, 12, 10),
-    mat("#4f896c")
+    new THREE.SphereGeometry(2.1, 10, 10),
+    new THREE.MeshStandardMaterial({
+      color: 0x4f8d60
+    })
   );
-  leaves.position.set(x, 2.8, z);
-  leaves.castShadow = true;
-  scene.add(leaves);
+
+  leaves.position.y = 4;
+  tree.add(leaves);
+
+  tree.position.set(x, 0, z);
+  scene.add(tree);
 }
 
-for (let i = -25; i <= 25; i += 5) {
-  tree(i, 8);
-  tree(i, -28);
+for (let i = -25; i <= 25; i += 10) {
+  createTree(i, 8);
+  createTree(i, -28);
 }
 
-// Pool
+/* POOL */
 const pool = new THREE.Mesh(
-  new THREE.BoxGeometry(12, .2, 18),
-  mat("#63c6e6")
+  new THREE.BoxGeometry(12, 0.2, 7),
+  new THREE.MeshStandardMaterial({
+    color: 0x54b9d6,
+    metalness: 0.2,
+    roughness: 0.2
+  })
 );
-pool.position.set(25, .1, -5);
+
+pool.position.set(25, 0.1, -5);
 scene.add(pool);
 
-// Character
-let player;
-let selected = "female";
-
+/* PLAYER CHARACTER */
 function createCharacter(type) {
-  const character = new THREE.Group();
+  const player = new THREE.Group();
 
-  const skin = mat(type === "female" ? "#f3c6a9" : "#dba887");
-  const hair = mat(type === "female" ? "#39283c" : "#28253a");
-  const uniform = mat(type === "female" ? "#fff1ee" : "#f7eee8");
-  const pants = mat(type === "female" ? "#6c4b70" : "#35435e");
-  const black = mat("#252238");
+  const skin = new THREE.MeshStandardMaterial({
+    color: 0xf0c5a8
+  });
 
-  function part(geometry, material, x, y, z) {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    character.add(mesh);
-    return mesh;
-  }
+  const uniform = new THREE.MeshStandardMaterial({
+    color: 0xf3e9e5
+  });
 
-  // Legs
-  part(new THREE.CylinderGeometry(.19, .16, .85), pants, -.2, .55, 0);
-  part(new THREE.CylinderGeometry(.19, .16, .85), pants, .2, .55, 0);
+  const dark = new THREE.MeshStandardMaterial({
+    color: 0x49364e
+  });
 
-  // Shoes
-  part(new THREE.BoxGeometry(.34, .18, .48), black, -.2, .1, .08);
-  part(new THREE.BoxGeometry(.34, .18, .48), black, .2, .1, .08);
+  const hairMaterial = new THREE.MeshStandardMaterial({
+    color: type === "female" ? 0x35252d : 0x29252a
+  });
 
-  // Body
-  part(new THREE.BoxGeometry(.8, .95, .4), uniform, 0, 1.45, 0);
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(0.9, 1.2, 0.5),
+    uniform
+  );
 
-  // Arms
-  part(new THREE.CapsuleGeometry(.13, .65, 4, 8), skin, -.52, 1.5, 0);
-  part(new THREE.CapsuleGeometry(.13, .65, 4, 8), skin, .52, 1.5, 0);
+  body.position.y = 1.65;
+  player.add(body);
 
-  // Neck and face
-  part(new THREE.CylinderGeometry(.13, .13, .2), skin, 0, 2, 0);
-  part(new THREE.SphereGeometry(.4, 24, 24), skin, 0, 2.45, 0);
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.38, 16, 16),
+    skin
+  );
 
-  // Hair
-  part(new THREE.SphereGeometry(.43, 20, 16), hair, 0, 2.67, -.04);
-  part(new THREE.BoxGeometry(.75, .25, .55), hair, 0, 2.85, .02);
+  head.position.y = 2.55;
+  player.add(head);
 
-  // Eyes
-  const eyes = mat("#30243d");
-  part(new THREE.SphereGeometry(.055, 12, 12), eyes, -.15, 2.48, .365);
-  part(new THREE.SphereGeometry(.055, 12, 12), eyes, .15, 2.48, .365);
+  const hair = new THREE.Mesh(
+    new THREE.SphereGeometry(0.4, 16, 12),
+    hairMaterial
+  );
 
-  // Uniform tie
-  part(new THREE.ConeGeometry(.09, .35, 4), mat("#9e536f"), 0, 1.68, .22);
+  hair.scale.set(1.05, 0.75, 1.05);
+  hair.position.y = 2.78;
+  player.add(hair);
 
-  // Female skirt
+  const leftEye = new THREE.Mesh(
+    new THREE.SphereGeometry(0.045, 8, 8),
+    dark
+  );
+
+  leftEye.position.set(-0.13, 2.57, 0.34);
+  player.add(leftEye);
+
+  const rightEye = leftEye.clone();
+  rightEye.position.x = 0.13;
+  player.add(rightEye);
+
+  const leftArm = new THREE.Mesh(
+    new THREE.BoxGeometry(0.22, 0.9, 0.25),
+    uniform
+  );
+
+  leftArm.position.set(-0.58, 1.7, 0);
+  player.add(leftArm);
+
+  const rightArm = leftArm.clone();
+  rightArm.position.x = 0.58;
+  player.add(rightArm);
+
+  const leftLeg = new THREE.Mesh(
+    new THREE.BoxGeometry(0.3, 0.9, 0.35),
+    dark
+  );
+
+  leftLeg.position.set(-0.23, 0.55, 0);
+  player.add(leftLeg);
+
+  const rightLeg = leftLeg.clone();
+  rightLeg.position.x = 0.23;
+  player.add(rightLeg);
+
   if (type === "female") {
-    part(new THREE.CylinderGeometry(.32, .48, .48, 12), pants, 0, 1, 0);
+    const skirt = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.48, 0.58, 0.45, 8),
+      dark
+    );
+
+    skirt.position.y = 1.05;
+    player.add(skirt);
   }
 
-  return character;
+  player.traverse(object => {
+    if (object.isMesh) {
+      object.castShadow = true;
+      object.receiveShadow = true;
+    }
+  });
+
+  return player;
 }
 
-player = createCharacter(selected);
+/* PLAYER STATE */
+let selectedCharacter = "female";
+let player = createCharacter(selectedCharacter);
+
+player.position.set(0, 0, 2);
 scene.add(player);
-player.position.set(0, 0, 5);
 
-// Camera
-camera.position.set(0, 5, 12);
-camera.lookAt(player.position);
+let playerYVelocity = 0;
+let isJumping = false;
+let gameStarted = false;
 
-// Controls
-let moveX = 0;
-let moveY = 0;
-let verticalSpeed = 0;
-let jumping = false;
-let cameraAngle = 0;
+const playerSpeed = 0.12;
 
+let joystickX = 0;
+let joystickY = 0;
+let keys = {};
+
+/* CAMERA */
+function updateCamera() {
+  const target = new THREE.Vector3(
+    player.position.x,
+    player.position.y + 2.5,
+    player.position.z
+  );
+
+  const cameraPosition = new THREE.Vector3(
+    player.position.x,
+    player.position.y + 5,
+    player.position.z + 8
+  );
+
+  camera.position.lerp(cameraPosition, 0.08);
+  camera.lookAt(target);
+}
+</script>
+
+
+/* JOYSTICK CONTROLS */
 const joystick = document.getElementById("joystick");
 const stick = document.getElementById("stick");
 
-let pointerActive = false;
-let pointerId = null;
+let joystickActive = false;
 
-function updateJoystick(event) {
+joystick.addEventListener("pointerdown", event => {
+  joystickActive = true;
+  joystick.setPointerCapture(event.pointerId);
+  moveJoystick(event);
+});
+
+joystick.addEventListener("pointermove", event => {
+  if (joystickActive) moveJoystick(event);
+});
+
+function moveJoystick(event) {
   const rect = joystick.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
 
-  let dx = event.clientX - cx;
-  let dy = event.clientY - cy;
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
 
-  const max = 36;
-  const length = Math.hypot(dx, dy);
-  if (length > max) {
-    dx = dx / length * max;
-    dy = dy / length * max;
+  let dx = event.clientX - centerX;
+  let dy = event.clientY - centerY;
+
+  const maxDistance = 35;
+  const distance = Math.sqrt(dx * dx + dy * dy);
+
+  if (distance > maxDistance) {
+    dx = dx / distance * maxDistance;
+    dy = dy / distance * maxDistance;
   }
 
   stick.style.transform = `translate(${dx}px, ${dy}px)`;
-  moveX = dx / max;
-  moveY = dy / max;
+
+  joystickX = dx / maxDistance;
+  joystickY = dy / maxDistance;
 }
 
-joystick.addEventListener("pointerdown", (e) => {
-  pointerActive = true;
-  pointerId = e.pointerId;
-  joystick.setPointerCapture(pointerId);
-  updateJoystick(e);
-});
-
-joystick.addEventListener("pointermove", (e) => {
-  if (pointerActive && e.pointerId === pointerId) updateJoystick(e);
-});
-
 function stopJoystick() {
-  pointerActive = false;
-  moveX = 0;
-  moveY = 0;
-  stick.style.transform = "translate(0,0)";
+  joystickActive = false;
+  joystickX = 0;
+  joystickY = 0;
+  stick.style.transform = "translate(0px, 0px)";
 }
 
 joystick.addEventListener("pointerup", stopJoystick);
 joystick.addEventListener("pointercancel", stopJoystick);
 
-document.getElementById("jump").onclick = () => {
-  if (!jumping) {
-    verticalSpeed = 7;
-    jumping = true;
-  }
-};
+/* KEYBOARD CONTROLS */
+window.addEventListener("keydown", event => {
+  keys[event.key.toLowerCase()] = true;
+});
 
-document.getElementById("act").onclick = () => {
-  showMessage("Welcome to VEYLORA UNIVERSITY!");
-};
+window.addEventListener("keyup", event => {
+  keys[event.key.toLowerCase()] = false;
+});
 
-function showMessage(text) {
-  const el = document.getElementById("message");
-  el.textContent = text;
-  el.style.display = "block";
-  setTimeout(() => el.style.display = "none", 2500);
+/* JUMP */
+document.getElementById("jump").addEventListener("click", () => {
+  if (!gameStarted || isJumping) return;
+
+  playerYVelocity = 0.22;
+  isJumping = true;
+});
+
+/* ACTION BUTTON */
+document.getElementById("act").addEventListener("click", () => {
+  showMessage("Welcome to Veylora University!");
+});
+
+/* MESSAGE */
+let messageTimer;
+
+function showMessage(message) {
+  const messageBox = document.getElementById("message");
+
+  messageBox.textContent = message;
+  messageBox.style.display = "block";
+
+  clearTimeout(messageTimer);
+
+  messageTimer = setTimeout(() => {
+    messageBox.style.display = "none";
+  }, 2500);
 }
 
-// Character selection
-document.getElementById("female").onclick = () => {
-  selected = "female";
-  showMessage("Female student selected");
-};
+/* CHARACTER SELECTION */
+document.getElementById("female").addEventListener("click", () => {
+  selectedCharacter = "female";
+  showMessage("Female student selected.");
+});
 
-document.getElementById("male").onclick = () => {
-  selected = "male";
-  showMessage("Male student selected");
-};
+document.getElementById("male").addEventListener("click", () => {
+  selectedCharacter = "male";
+  showMessage("Male student selected.");
+});
 
-document.getElementById("enter").onclick = () => {
-  document.getElementById("intro").classList.add("hidden");
-  document.getElementById("menu").classList.remove("hidden");
-};
+/* SCREEN ELEMENTS */
+const startupBlack = document.getElementById("startupBlack");
+const screenMode = document.getElementById("screenMode");
+const intro = document.getElementById("intro");
+const menu = document.getElementById("menu");
+const hud = document.getElementById("hud");
 
-document.getElementById("play").onclick = () => {
-  scene.remove(player);
-  player = createCharacter(selected);
-  scene.add(player);
-  player.position.set(0, 0, 5);
-
-  document.getElementById("menu").classList.add("hidden");
-  document.getElementById("hud").style.display = "block";
-};
-
-document.getElementById("fullscreen").onclick = async () => {
+/* FULLSCREEN */
+async function enterFullscreen() {
   try {
     if (!document.fullscreenElement) {
       await document.documentElement.requestFullscreen();
-    } else {
-      await document.exitFullscreen();
     }
-  } catch (e) {
-    showMessage("Use your browser's fullscreen option.");
+  } catch (error) {
+    console.log("Fullscreen unavailable:", error);
+  }
+}
+
+/* STARTUP */
+function showIntro() {
+  screenMode.classList.add("hidden");
+  intro.classList.remove("hidden");
+}
+
+document.getElementById("startFullscreen").addEventListener("click", async () => {
+  await enterFullscreen();
+  showIntro();
+});
+
+document.getElementById("startWindowed").addEventListener("click", () => {
+  showIntro();
+});
+
+setTimeout(() => {
+  startupBlack.style.opacity = "0";
+
+  setTimeout(() => {
+    startupBlack.style.display = "none";
+    screenMode.classList.remove("hidden");
+  }, 850);
+}, 900);
+
+/* INTRO TO MENU */
+document.getElementById("enter").addEventListener("click", () => {
+  intro.classList.add("hidden");
+  menu.classList.remove("hidden");
+});
+
+/* SAVE SYSTEM CONNECTION */
+const savingSystem = new SavingSystem();
+
+window.SavingSystemInstance = savingSystem;
+
+let activeSlot = null;
+
+const playerSaveState = {
+  x: 0,
+  y: 0,
+  z: 2,
+  character: "female",
+
+  loadState(data) {
+    if (!data) return;
+
+    player.position.set(
+      Number(data.x) || 0,
+      Number(data.y) || 0,
+      Number(data.z) || 0
+    );
+
+    selectedCharacter = data.character || "female";
+
+    scene.remove(player);
+    player = createCharacter(selectedCharacter);
+    player.position.set(
+      Number(data.x) || 0,
+      Number(data.y) || 0,
+      Number(data.z) || 0
+    );
+
+    scene.add(player);
   }
 };
 
-// Keyboard controls for PC
-const keys = {};
-window.addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
-window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+savingSystem.registerSystem("player", playerSaveState);
 
-const clock = new THREE.Clock();
+const saveMenu = new SaveMenu(savingSystem);
 
-function animate() {
-  requestAnimationFrame(animate);
+document.getElementById("openSaves").addEventListener("click", () => {
+  saveMenu.show();
+});
 
-  const delta = Math.min(clock.getDelta(), .04);
+/* NEW GAME */
+function startNewGame() {
+  const slots = savingSystem.getSlots();
 
-  let x = moveX;
-  let z = moveY;
+  const emptyIndex = slots.findIndex(slot => !slot || !slot.data);
 
-  if (keys["w"] || keys["arrowup"]) z = -1;
-  if (keys["s"] || keys["arrowdown"]) z = 1;
-  if (keys["a"] || keys["arrowleft"]) x = -1;
-  if (keys["d"] || keys["arrowright"]) x = 1;
-
-  const length = Math.hypot(x, z);
-  if (length > 0) {
-    x /= length;
-    z /= length;
-
-    const speed = 5;
-    player.position.x += x * speed * delta;
-    player.position.z += z * speed * delta;
-
-    player.rotation.y = Math.atan2(x, z);
+  if (emptyIndex === -1) {
+    alert("All five save slots are occupied. Please manage your saved games first.");
+    return;
   }
 
-  // Jump physics
-  if (jumping) {
-    player.position.y += verticalSpeed * delta;
-    verticalSpeed -= 18 * delta;
+  activeSlot = emptyIndex + 1;
+
+  scene.remove(player);
+
+  player = createCharacter(selectedCharacter);
+  player.position.set(0, 0, 2);
+
+  scene.add(player);
+
+  gameStarted = true;
+
+  menu.classList.add("hidden");
+  hud.style.display = "block";
+
+  showMessage("Welcome to Veylora University!");
+}
+
+/* NEW GAME BUTTON */
+document.getElementById("play").addEventListener("click", startNewGame);
+
+window.addEventListener("veylora:new-game", startNewGame);
+
+/* LOAD GAME */
+window.addEventListener("veylora:load-game", event => {
+  const loaded = event.detail.data;
+
+  if (!loaded) {
+    alert("Unable to load this saved game.");
+    return;
+  }
+
+  activeSlot = event.detail.slot;
+
+  const playerData =
+    loaded.player ||
+    loaded.systems?.player ||
+    loaded.data?.player;
+
+  if (playerData) {
+    playerSaveState.loadState(playerData);
+  }
+
+  gameStarted = true;
+
+  intro.classList.add("hidden");
+  menu.classList.add("hidden");
+  hud.style.display = "block";
+
+  showMessage("Your journey has been restored!");
+});
+
+/* MANUAL SAVE */
+document.getElementById("saveNow").addEventListener("click", () => {
+  if (!gameStarted || !activeSlot) {
+    showMessage("Start a new game first.");
+    return;
+  }
+
+  playerSaveState.x = player.position.x;
+  playerSaveState.y = player.position.y;
+  playerSaveState.z = player.position.z;
+  playerSaveState.character = selectedCharacter;
+
+  const result = savingSystem.saveGame(
+    activeSlot,
+    {
+      playerName: "Student",
+      location: "Veylora University Campus"
+    },
+    true
+  );
+
+  if (result !== false) {
+    showMessage("Game saved successfully!");
+  } else {
+    showMessage("Unable to save your game.");
+  }
+});
+
+/* FULLSCREEN BUTTON */
+document.getElementById("fullscreen").addEventListener("click", enterFullscreen);
+
+/* PLAYER MOVEMENT */
+function updatePlayer() {
+  if (!gameStarted) return;
+
+  let moveX = joystickX;
+  let moveZ = joystickY;
+
+  if (keys["w"] || keys["arrowup"]) moveZ -= 1;
+  if (keys["s"] || keys["arrowdown"]) moveZ += 1;
+  if (keys["a"] || keys["arrowleft"]) moveX -= 1;
+  if (keys["d"] || keys["arrowright"]) moveX += 1;
+
+  const length = Math.sqrt(moveX * moveX + moveZ * moveZ);
+
+  if (length > 1) {
+    moveX /= length;
+    moveZ /= length;
+  }
+
+  player.position.x += moveX * playerSpeed;
+  player.position.z += moveZ * playerSpeed;
+
+  if (moveX !== 0 || moveZ !== 0) {
+    player.rotation.y = Math.atan2(moveX, moveZ);
+  }
+
+  if (isJumping) {
+    player.position.y += playerYVelocity;
+    playerYVelocity -= 0.009;
 
     if (player.position.y <= 0) {
       player.position.y = 0;
-      verticalSpeed = 0;
-      jumping = false;
+      playerYVelocity = 0;
+      isJumping = false;
     }
   }
 
-  // Camera follow
-  const targetCamera = new THREE.Vector3(
-    player.position.x,
-    player.position.y + 4,
-    player.position.z + 8
+  player.position.x = THREE.MathUtils.clamp(
+    player.position.x, -55, 55
   );
 
-  camera.position.lerp(targetCamera, .08);
-  camera.lookAt(
-    player.position.x,
-    player.position.y + 1.5,
-    player.position.z
+  player.position.z = THREE.MathUtils.clamp(
+    player.position.z, -55, 55
   );
+
+  updateCamera();
+}
+
+/* GAME LOOP */
+function animate() {
+  requestAnimationFrame(animate);
+
+  updatePlayer();
 
   renderer.render(scene, camera);
 }
 
 animate();
 
+/* RESPONSIVE SCREEN */
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 });
+
 </script>
 </body>
 </html>
