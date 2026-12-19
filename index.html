@@ -430,11 +430,16 @@ function createCharacter(type) {
       if (status) status.textContent = "This model could not be read as a VRM file.";
       return;
     }
-    if (root.userData.loadNumber !== thisLoad) return;
+    if (thisLoad !== characterLoadNumber) {
+      VRMUtils.deepDispose(gltf.scene);
+      return;
+    }
 
     try {
       VRMUtils.removeUnnecessaryVertices(gltf.scene);
       VRMUtils.combineSkeletons(gltf.scene);
+      VRMUtils.combineMorphs(vrm);
+      VRMUtils.rotateVRM0(vrm);
     } catch (optimizationError) {
       console.warn("Optional VRM optimization skipped:", optimizationError);
     }
@@ -530,8 +535,8 @@ function updateCamera() {
 
   const cameraPosition = new THREE.Vector3(
     player.position.x,
-    player.position.y + 5,
-    player.position.z + 8
+    player.position.y + 3.8,
+    player.position.z + 7.2
   );
 
   camera.position.lerp(cameraPosition, 0.08);
@@ -605,8 +610,26 @@ document.getElementById("jump").addEventListener("click", () => {
 });
 
 /* ACTION BUTTON */
+function getNearbyPlace() {
+  let nearest = null;
+  let nearestDistance = Infinity;
+  for (const place of campusWorld.locations) {
+    const distance = Math.hypot(player.position.x - place.x, player.position.z - place.z);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearest = place;
+    }
+  }
+  return nearest && nearestDistance < 11 ? nearest : null;
+}
+
 document.getElementById("act").addEventListener("click", () => {
-  showMessage("Welcome to Veylora University!");
+  const place = getNearbyPlace();
+  if (place) {
+    showMessage("You are visiting " + place.name + ". More activities will be added here.");
+  } else {
+    showMessage("Explore the campus and town to discover places.");
+  }
 });
 
 /* MESSAGE */
@@ -732,7 +755,7 @@ document.getElementById("openSaves").addEventListener("click", () => {
 function startNewGame() {
   const slots = savingSystem.getSlots();
 
-  const emptyIndex = slots.findIndex(slot => !slot || !slot.data);
+  const emptyIndex = slots.findIndex(slot => !slot || !slot.occupied);
 
   if (emptyIndex === -1) {
     alert("All five save slots are occupied. Please manage your saved games first.");
@@ -811,10 +834,10 @@ document.getElementById("saveNow").addEventListener("click", () => {
     true
   );
 
-  if (result !== false) {
+  if (result && result.success) {
     showMessage("Game saved successfully!");
   } else {
-    showMessage("Unable to save your game.");
+    showMessage(result && result.message ? result.message : "Unable to save your game.");
   }
 });
 
@@ -840,6 +863,7 @@ function updatePlayer() {
     moveZ /= length;
   }
 
+  player.userData.moving = length > 0.08;
   player.position.x += moveX * playerSpeed;
   player.position.z += moveZ * playerSpeed;
 
@@ -867,14 +891,17 @@ function updatePlayer() {
   );
 
   updateCamera();
+  const nearby = getNearbyPlace();
+  const locationLabel = document.getElementById("location");
+  if (locationLabel && nearby) locationLabel.textContent = "📍 " + nearby.name;
+  else if (locationLabel) locationLabel.textContent = "📍 Veylora University Town";
 }
 
 /* GAME LOOP */
 function animate() {
   requestAnimationFrame(animate);
-
   updatePlayer();
-
+  updateCharacterRig(Math.min(characterClock.getDelta(), 0.05));
   renderer.render(scene, camera);
 }
 
