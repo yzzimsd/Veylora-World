@@ -53,7 +53,7 @@
     if(which==="phone") body=phoneHTML();
     if(which==="settings") body=settingsHTML();
     if(which==="store") body=storeHTML();
-    panel.innerHTML='<button class="vw-close" id="vw-close">✕</button><h3>'+({stats:"Player Statistics",phone:"MyPhone",settings:"Game Settings",store:"Veylora Store"}[which]||"Menu")+'</h3>'+body;
+    panel.innerHTML='<button class="vw-close" id="vw-close">✕</button><h3>'+({school:"Veylora University",stats:"Player Statistics",phone:"MyPhone",settings:"Game Settings",store:"Veylora Store"}[which]||"Menu")+'</h3>'+body;
     $("vw-close").onclick=close;
     if(which==="school") bindSchool();
     if(which==="settings") bindSettings();
