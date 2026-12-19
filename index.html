@@ -340,6 +340,7 @@ button:disabled {
 <script type="module">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
 import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import { createCampusWorld } from "./campus_world.js";
 
@@ -412,6 +413,39 @@ const characterModels = {
   male: "./sakurada-fumiriya.vrm"
 };
 let characterLoadNumber = 0;
+const campusNpcs = [];
+function createCampusNPCs(vrm) {
+  while (campusNpcs.length) { const old = campusNpcs.pop(); scene.remove(old.group); }
+  const roster = [
+    { name: "Alyssa", role: "Psychology", x: -9, z: 11 },
+    { name: "Camille", role: "Nursing", x: 10, z: 10 },
+    { name: "Ren", role: "IT Student", x: -31, z: -11 },
+    { name: "Adrian", role: "Student Council", x: 31, z: -10 },
+    { name: "Mika", role: "Arts Student", x: -30, z: 42 },
+    { name: "Noah", role: "Business Student", x: 30, z: 42 }
+  ];
+  for (let i = 0; i < roster.length; i++) {
+    const data = roster[i];
+    const group = new THREE.Group();
+    group.add(cloneSkeleton(vrm.scene));
+    group.position.set(data.x, 0, data.z);
+    group.rotation.y = (i % 2 ? Math.PI : 0) + 0.15;
+    group.userData.phase = i * 0.9;
+    const canvas = document.createElement("canvas");
+    canvas.width = 512; canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "rgba(55,39,68,0.82)";
+    ctx.beginPath(); ctx.roundRect(10, 10, 492, 108, 28); ctx.fill();
+    ctx.fillStyle = "#fff3eb"; ctx.textAlign = "center";
+    ctx.font = "bold 42px Arial"; ctx.fillText(data.name, 256, 58);
+    ctx.font = "24px Arial"; ctx.fillStyle = "#f1cbd8"; ctx.fillText(data.role, 256, 92);
+    const texture = new THREE.CanvasTexture(canvas);
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
+    tag.position.set(0, 2.75, 0); tag.scale.set(2.35, 0.59, 1);
+    group.add(tag); scene.add(group);
+    campusNpcs.push({ group, baseY: 0 });
+  }
+}
 
 function createCharacter(type) {
   const root = new THREE.Group();
@@ -460,6 +494,7 @@ function createCharacter(type) {
     vrm.scene.scale.setScalar(scale);
     vrm.scene.position.y = -bounds.min.y * scale;
     root.add(vrm.scene);
+    createCampusNPCs(vrm);
     root.userData.vrm = vrm;
     root.userData.ready = true;
 
@@ -901,6 +936,8 @@ function updatePlayer() {
 function animate() {
   requestAnimationFrame(animate);
   updatePlayer();
+  const frameTime = performance.now() * 0.001;
+  for (const npc of campusNpcs) npc.group.position.y = npc.baseY + Math.sin(frameTime * 1.4 + npc.group.userData.phase) * 0.025;
   updateCharacterRig(Math.min(characterClock.getDelta(), 0.05));
   renderer.render(scene, camera);
 }
