@@ -888,7 +888,7 @@ function startNewGame() {
 
   gameStarted = true;
   if (window.TimeSystem) window.TimeSystem.reset();
-  if (window.VeyloraUI) window.VeyloraUI.init(player);
+  if (window.VeyloraUI) window.VeyloraUI.init(player, selectedCharacter);
 
   menu.classList.add("hidden");
   hud.style.display = "block";
@@ -922,7 +922,7 @@ window.addEventListener("veylora:load-game", event => {
   }
 
   gameStarted = true;
-  if (window.VeyloraUI) window.VeyloraUI.init(player);
+  if (window.VeyloraUI) window.VeyloraUI.init(player, selectedCharacter);
 
   intro.classList.add("hidden");
   menu.classList.add("hidden");
