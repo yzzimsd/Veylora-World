@@ -95,6 +95,30 @@
     return '<p>Browse the current vehicle and property catalogues. Purchases require a funded MyBank account.</p>'+items.map(x=>'<div class="vw-row"><b>'+safe(x.name)+'</b> · '+safe(x.type)+'<br>'+money(x.price)+'</div>').join("");
   }
   function bindStore(){}
+  function openPlace(placeName){
+    ensureUI();
+    const name=String(placeName||"Campus");
+    const lower=name.toLowerCase();
+    let actions=[];
+    if(/cafeteria|cafe|mart/.test(lower)) actions=[["Eat a meal",()=>window.NeedsSystem?.eat?.()],["Take a break",()=>window.NeedsSystem?.haveFun?.(8)]];
+    else if(/library|lab|university|arts|student services/.test(lower)) actions=[["Study",()=>window.NeedsSystem?.study?.(8)],["Work on assignment",()=>window.NeedsSystem?.study?.(12)]];
+    else if(/sports|pool/.test(lower)) actions=[["Exercise",()=>window.NeedsSystem?.exercise?.(8)],["Relax and have fun",()=>window.NeedsSystem?.haveFun?.(12)]];
+    else if(/cinema|arcade|garden|plaza/.test(lower)) actions=[["Spend free time",()=>window.NeedsSystem?.haveFun?.(15)],["Socialize",()=>window.NeedsSystem?.socialize?.(10)]];
+    else if(/health/.test(lower)) actions=[["Rest and recover",()=>window.NeedsSystem?.increase?.("health",12)],["Take a quiet break",()=>window.NeedsSystem?.increase?.("happiness",8)]];
+    else if(/dorm|apartment/.test(lower)) actions=[["Rest",()=>window.NeedsSystem?.increase?.("energy",15)],["Freshen up",()=>window.NeedsSystem?.shower?.()]];
+    else if(/mall|books|shop/.test(lower)) actions=[["Browse Store",()=>open("store")],["Window shopping",()=>window.NeedsSystem?.haveFun?.(5)]];
+    else actions=[["Take a break",()=>window.NeedsSystem?.haveFun?.(5)]];
+    const panel=$("vw-panel");panel.style.display="block";opened=true;
+    panel.innerHTML='<button class="vw-close" id="vw-close">✕</button><h3>'+safe(name)+'</h3><p>Choose an activity at this location.</p>'+actions.map((a,i)=>'<button data-place-action="'+i+'">'+safe(a[0])+'</button>').join("")+'<p id="vw-place-result"></p>';
+    $("vw-close").onclick=close;
+    panel.querySelectorAll("[data-place-action]").forEach(b=>b.onclick=()=>{
+      const action=actions[Number(b.dataset.placeAction)];
+      if(action)action[1]();
+      if(window.TimeSystem)window.TimeSystem.advance(15);
+      const out=$("vw-place-result");if(out)out.textContent=action[0]+" completed.";
+    });
+  }
+
   function talk(){
     if(!nearbyNPC){window.VeyloraShowMessage?.("Move closer to a visible student to talk.");return;}
     const npc=nearbyNPC.data;
@@ -151,6 +175,6 @@
       window.VeyloraRoommates=roommates;
     }
   }
-  window.VeyloraUI={init,open,close,tick,setNearbyNPC,getFollowTarget:()=>followNPC,statsHTML};
+  window.VeyloraUI={init,open,close,tick,setNearbyNPC,openPlace,getFollowTarget:()=>followNPC,statsHTML};
   window.VeyloraShowMessage=(m)=>{const el=$("message");if(el){el.textContent=m;el.style.display="block";setTimeout(()=>el.style.display="none",2500);}};
 })();
