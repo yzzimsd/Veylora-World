@@ -1,0 +1,207 @@
+/* VEYLORA WORLD — detailed campus environment
+   Lightweight procedural 3D architecture for mobile browsers.
+   Uses original geometry; no third-party game assets. */
+
+export function createCampusWorld(THREE, scene) {
+  const mats = {
+    cream: new THREE.MeshStandardMaterial({ color: 0xf4e6d8, roughness: 0.88 }),
+    pink: new THREE.MeshStandardMaterial({ color: 0xd9aeb7, roughness: 0.85 }),
+    lavender: new THREE.MeshStandardMaterial({ color: 0xb8a7d0, roughness: 0.85 }),
+    peach: new THREE.MeshStandardMaterial({ color: 0xe7b99b, roughness: 0.85 }),
+    roof: new THREE.MeshStandardMaterial({ color: 0x66536d, roughness: 0.9 }),
+    trim: new THREE.MeshStandardMaterial({ color: 0xffe9d5, roughness: 0.8 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x8fc8d5, metalness: 0.15, roughness: 0.22 }),
+    darkGlass: new THREE.MeshStandardMaterial({ color: 0x466d7c, metalness: 0.2, roughness: 0.25 }),
+    wood: new THREE.MeshStandardMaterial({ color: 0x8c624d, roughness: 0.9 }),
+    green: new THREE.MeshStandardMaterial({ color: 0x648c61, roughness: 1 }),
+    leaf: new THREE.MeshStandardMaterial({ color: 0x83a879, roughness: 1 }),
+    paleLeaf: new THREE.MeshStandardMaterial({ color: 0xb7c995, roughness: 1 }),
+    stone: new THREE.MeshStandardMaterial({ color: 0xc9bdb4, roughness: 1 }),
+    road: new THREE.MeshStandardMaterial({ color: 0x55535b, roughness: 1 }),
+    water: new THREE.MeshStandardMaterial({ color: 0x63bfd0, roughness: 0.2, metalness: 0.12 }),
+    white: new THREE.MeshStandardMaterial({ color: 0xfff8ef, roughness: 0.8 }),
+    gold: new THREE.MeshStandardMaterial({ color: 0xd7b77d, metalness: 0.25, roughness: 0.45 })
+  };
+
+  function box(parent, x, y, z, w, h, d, material, cast = true) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = cast;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  function cylinder(parent, x, y, z, rt, rb, h, material, sides = 12) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, sides), material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  function label(parent, text, x, y, z, width = 7.5) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512; canvas.height = 128;
+    const c = canvas.getContext("2d");
+    c.fillStyle = "#6c526d"; c.fillRect(0, 0, 512, 128);
+    c.strokeStyle = "#f5dfd4"; c.lineWidth = 8; c.strokeRect(5, 5, 502, 118);
+    c.fillStyle = "#fff5eb"; c.font = "bold 34px Arial";
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(text.toUpperCase(), 256, 65, 470);
+    const texture = new THREE.CanvasTexture(canvas);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(width, 1.8),
+      new THREE.MeshBasicMaterial({ map: texture }));
+    sign.position.set(x, y, z);
+    parent.add(sign);
+    return sign;
+  }
+
+  function createBuilding(name, x, z, w, h, d, facade, floors = 2) {
+    const g = new THREE.Group();
+    box(g, 0, h / 2, 0, w, h, d, facade);
+    // Floor bands and corner pilasters make the facade read as architecture.
+    for (let f = 1; f < floors; f++) {
+      box(g, 0, f * (h / floors), d / 2 + 0.035, w + 0.18, 0.16, 0.18, mats.trim);
+    }
+    for (const sx of [-1, 1]) {
+      box(g, sx * (w / 2 - 0.18), h / 2, d / 2 + 0.08, 0.32, h, 0.22, mats.trim);
+    }
+    // Repeated framed windows on each floor.
+    const count = Math.max(3, Math.floor(w / 3.2));
+    for (let f = 0; f < floors; f++) {
+      const yy = 1.5 + f * (h / floors);
+      for (let i = 0; i < count; i++) {
+        const xx = -w / 2 + (i + 0.5) * (w / count);
+        box(g, xx, yy, d / 2 + 0.12, 1.25, 1.55, 0.12, mats.darkGlass, false);
+        box(g, xx, yy, d / 2 + 0.2, 0.07, 1.72, 0.08, mats.white, false);
+        box(g, xx, yy, d / 2 + 0.2, 1.4, 0.07, 0.08, mats.white, false);
+      }
+    }
+    // Covered entrance, pillars, doors, steps and roof.
+    box(g, 0, h + 0.22, 0, w + 0.8, 0.42, d + 0.8, mats.roof);
+    box(g, 0, 0.12, d / 2 + 1.15, 5.4, 0.24, 2.8, mats.stone);
+    for (const sx of [-2.15, 2.15]) {
+      cylinder(g, sx, 2.1, d / 2 + 1.8, 0.22, 0.27, 4.1, mats.trim, 12);
+    }
+    box(g, 0, 1.45, d / 2 + 0.16, 2.1, 2.9, 0.22, mats.wood);
+    box(g, 0, 1.48, d / 2 + 0.29, 1.65, 2.55, 0.08, mats.darkGlass, false);
+    box(g, 0, 2.95, d / 2 + 0.35, 5.4, 0.2, 0.2, mats.gold);
+    label(g, name, 0, h - 0.85, d / 2 + 0.24, Math.min(w - 2, 9));
+    g.position.set(x, 0, z);
+    scene.add(g);
+    return g;
+  }
+
+  function createTree(x, z, pale = false) {
+    const g = new THREE.Group();
+    cylinder(g, 0, 1.5, 0, 0.28, 0.4, 3, mats.wood, 8);
+    const crown = pale ? mats.paleLeaf : mats.leaf;
+    const a = new THREE.Mesh(new THREE.SphereGeometry(1.65, 10, 9), crown);
+    a.position.set(0, 3.65, 0); a.castShadow = true; g.add(a);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(1.15, 9, 8), mats.green);
+    b.position.set(0.8, 3.1, 0.15); g.add(b);
+    g.position.set(x, 0, z); scene.add(g);
+  }
+
+  function lamp(x, z) {
+    const g = new THREE.Group();
+    cylinder(g, 0, 1.7, 0, 0.09, 0.13, 3.4, mats.roof, 8);
+    box(g, 0, 3.5, 0, 0.65, 0.42, 0.65, mats.gold);
+    const light = new THREE.PointLight(0xffe4b5, 0.35, 8);
+    light.position.set(0, 3.3, 0); g.add(light);
+    g.position.set(x, 0, z); scene.add(g);
+  }
+
+  function bench(x, z, rot = 0) {
+    const g = new THREE.Group();
+    box(g, 0, 0.65, 0, 2.3, 0.18, 0.65, mats.wood);
+    box(g, 0, 1.12, -0.24, 2.3, 0.85, 0.16, mats.wood);
+    for (const sx of [-0.85, 0.85]) {
+      box(g, sx, 0.32, 0, 0.13, 0.65, 0.13, mats.roof);
+    }
+    g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
+  }
+
+  // Campus lawns and a central paved pedestrian spine.
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(130, 130), mats.green);
+  lawn.rotation.x = -Math.PI / 2; lawn.position.y = -0.04; lawn.receiveShadow = true; scene.add(lawn);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(13, 112), mats.road);
+  road.rotation.x = -Math.PI / 2; road.position.set(0, 0.005, -12); scene.add(road);
+  const walkway = new THREE.Mesh(new THREE.PlaneGeometry(7, 82), mats.stone);
+  walkway.rotation.x = -Math.PI / 2; walkway.position.set(0, 0.025, -13); scene.add(walkway);
+  for (let z = 28; z > -58; z -= 8) {
+    box(scene, 0, 0.04, z, 0.22, 0.025, 3.2, mats.white, false);
+  }
+  // Broad entrance plaza.
+  const plaza = new THREE.Mesh(new THREE.PlaneGeometry(42, 17), mats.stone);
+  plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.035, 12); scene.add(plaza);
+  const fountain = new THREE.Group();
+  cylinder(fountain, 0, 0.25, 0, 3.2, 3.5, 0.5, mats.trim, 24);
+  cylinder(fountain, 0, 0.52, 0, 2.7, 2.7, 0.12, mats.water, 24);
+  cylinder(fountain, 0, 0.95, 0, 0.28, 0.42, 0.8, mats.stone, 12);
+  fountain.position.set(-14, 0, 12); scene.add(fountain);
+
+  // Main academic hall and distinct campus facilities.
+  createBuilding("VEY LORA UNIVERSITY", 0, -29, 25, 12, 11, mats.cream, 3);
+  createBuilding("UNIVERSITY LIBRARY", -25, -13, 16, 9, 10, mats.lavender, 2);
+  createBuilding("SCIENCE & IT LABS", 25, -13, 16, 9, 10, mats.pink, 2);
+  createBuilding("STUDENT SERVICES", -25, -37, 16, 8, 10, mats.peach, 2);
+  createBuilding("STUDENT CAFETERIA", 25, -37, 16, 8, 10, mats.cream, 2);
+  createBuilding("ARTS & ACTIVITIES", 0, -53, 20, 8, 9, mats.lavender, 2);
+
+  // Sports court with markings, hoops and a separate pool zone.
+  const court = new THREE.Group();
+  box(court, 0, 0.08, 0, 18, 0.16, 11, mats.peach, false);
+  for (const xx of [-8.8, 8.8]) box(court, xx, 0.18, 0, 0.12, 0.025, 10.5, mats.white, false);
+  box(court, 0, 0.18, 0, 0.12, 0.025, 10.5, mats.white, false);
+  const circle = new THREE.Mesh(new THREE.TorusGeometry(2, 0.07, 6, 32), mats.white);
+  circle.rotation.x = Math.PI / 2; circle.position.y = 0.2; court.add(circle);
+  for (const xx of [-7.5, 7.5]) {
+    cylinder(court, xx, 1.6, -4.3, 0.09, 0.12, 3.1, mats.roof, 8);
+    box(court, xx, 3.1, -4.3, 1.5, 0.12, 0.12, mats.white, false);
+    box(court, xx, 2.7, -4.3, 0.08, 0.9, 0.08, mats.gold, false);
+  }
+  court.position.set(39, 0, -29); scene.add(court);
+
+  const pool = new THREE.Group();
+  box(pool, 0, 0.16, 0, 15, 0.32, 10, mats.trim, false);
+  box(pool, 0, 0.34, 0, 13.8, 0.12, 8.8, mats.water, false);
+  for (let i = -5; i <= 5; i += 2.5) box(pool, i, 0.42, 0, 0.045, 0.02, 8.4, mats.white, false);
+  pool.position.set(40, 0, -7); scene.add(pool);
+
+  // Landscaping, paths, lights and seating.
+  for (let i = -48; i <= 48; i += 12) {
+    createTree(i, 24, i % 24 === 0);
+    createTree(i, -60, i % 24 === 0);
+  }
+  for (const z of [2, -10, -24, -42]) {
+    createTree(-38, z); createTree(38, z, true);
+    lamp(-7, z); lamp(7, z);
+  }
+  bench(-10, 8, Math.PI / 2); bench(10, 8, -Math.PI / 2);
+  bench(-16, -7); bench(16, -7);
+
+  // Decorative planting beds around the plaza.
+  for (const x of [-21, 21]) {
+    box(scene, x, 0.22, 13, 7, 0.42, 2.2, mats.wood, false);
+    for (let i = -2; i <= 2; i++) {
+      const shrub = new THREE.Mesh(new THREE.SphereGeometry(0.65, 8, 7), mats.paleLeaf);
+      shrub.position.set(x + i * 1.15, 0.85, 13); scene.add(shrub);
+    }
+  }
+
+  return {
+    locations: [
+      { name: "Veylora University", x: 0, z: -29 },
+      { name: "University Library", x: -25, z: -13 },
+      { name: "Science & IT Labs", x: 25, z: -13 },
+      { name: "Student Services", x: -25, z: -37 },
+      { name: "Student Cafeteria", x: 25, z: -37 },
+      { name: "Arts & Activities", x: 0, z: -53 },
+      { name: "Sports Court", x: 39, z: -29 },
+      { name: "Swimming Pool", x: 40, z: -7 },
+      { name: "Campus Plaza", x: 0, z: 12 }
+    ]
+  };
+}
