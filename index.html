@@ -341,6 +341,23 @@ button:disabled {
 <!-- SAVE SYSTEM FILES -->
 <script src="saving.js"></script>
 <script src="save_menu.js"></script>
+<script src="needs.js"></script>
+<script src="time.js"></script>
+<script src="settings.js"></script>
+<script src="npc.js"></script>
+<script src="npc_routines.js"></script>
+<script src="dialogue.js"></script>
+<script src="bank.js"></script>
+<script src="phone.js"></script>
+<script src="vehicles.js"></script>
+<script src="housing.js"></script>
+<script src="dormitory.js"></script>
+<script src="university.js"></script>
+<script src="classroom.js"></script>
+<script src="shopping.js"></script>
+<script src="calendar.js"></script>
+<script src="family.js"></script>
+<script src="game_ui.js"></script>
 
 <!-- THREE.JS IMPORT -->
 <script type="importmap">
@@ -389,6 +406,8 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 game.appendChild(renderer.domElement);
+window.renderer = renderer;
+if (window.SettingsSystem) window.SettingsSystem.init();
 
 /* LIGHTING */
 const ambient = new THREE.HemisphereLight(
@@ -440,8 +459,13 @@ function createCampusNPCs(vrm) {
     { name: "Mika", role: "Arts Student", x: -30, z: 42 },
     { name: "Noah", role: "Business Student", x: 30, z: 42 }
   ];
+  if (window.NPCSystem) window.NPCSystem.clearPopulation();
   for (let i = 0; i < roster.length; i++) {
     const data = roster[i];
+    const npcData = window.NPCSystem?.createNPC({
+      name: data.name, profession: "Student", personality: ["Friendly","Shy","Confident","Funny","Kind","Energetic"][i],
+      location: "University Campus"
+    }) || null;
     const group = new THREE.Group();
     group.add(cloneSkeleton(vrm.scene));
     group.position.set(data.x, 0, data.z);
@@ -459,7 +483,7 @@ function createCampusNPCs(vrm) {
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
     tag.position.set(0, 2.75, 0); tag.scale.set(2.35, 0.59, 1);
     group.add(tag); scene.add(group);
-    campusNpcs.push({ group, baseY: 0 });
+    campusNpcs.push({ group, baseY: 0, data: npcData });
   }
 }
 
@@ -556,6 +580,11 @@ function updateCharacterRig(delta) {
   setZ("rightUpperArm", moving ? swing : -swing);
   setZ("leftUpperLeg", moving ? swing * 0.72 : 0);
   setZ("rightUpperLeg", moving ? -swing * 0.72 : 0);
+  if (player.userData.kickUntil && performance.now() < player.userData.kickUntil) {
+    const kickPower = Math.sin((1 - (player.userData.kickUntil - performance.now()) / 550) * Math.PI);
+    setZ("rightUpperLeg", -0.95 * kickPower);
+    setZ("leftUpperArm", 0.25 * kickPower);
+  }
   vrm.update(delta);
 }
 
@@ -849,6 +878,8 @@ function startNewGame() {
   scene.add(player);
 
   gameStarted = true;
+  if (window.TimeSystem) window.TimeSystem.reset();
+  if (window.VeyloraUI) window.VeyloraUI.init(player);
 
   menu.classList.add("hidden");
   hud.style.display = "block";
@@ -882,6 +913,7 @@ window.addEventListener("veylora:load-game", event => {
   }
 
   gameStarted = true;
+  if (window.VeyloraUI) window.VeyloraUI.init(player);
 
   intro.classList.add("hidden");
   menu.classList.add("hidden");
@@ -985,6 +1017,11 @@ function updatePlayer() {
   );
 
   updateCamera();
+  const nearbyNPC = campusNpcs
+    .map(n => ({ ...n, distance: Math.hypot(player.position.x - n.group.position.x, player.position.z - n.group.position.z) }))
+    .filter(n => n.distance < 4.2)
+    .sort((a,b) => a.distance - b.distance)[0] || null;
+  if (window.VeyloraUI) window.VeyloraUI.setNearbyNPC(nearbyNPC);
   const nearby = getNearbyPlace();
   const locationLabel = document.getElementById("location");
   if (locationLabel && nearby) locationLabel.textContent = "📍 " + nearby.name;
@@ -992,8 +1029,31 @@ function updatePlayer() {
 }
 
 /* GAME LOOP */
+let lastGameMinute = performance.now();
+function updateWorldTime() {
+  if (!window.TimeSystem) return;
+  const h = window.TimeSystem.hour + window.TimeSystem.minute / 60;
+  const daylight = Math.max(0, Math.min(1, (h - 5) / 2, (20 - h) / 2));
+  const sunLevel = 0.12 + daylight * 1.9;
+  ambient.intensity = 0.28 + daylight * 1.55;
+  sunlight.intensity = sunLevel;
+  sunlight.position.set(Math.cos((h - 12) / 12 * Math.PI) * 30, 8 + daylight * 35, 18);
+  const sky = new THREE.Color();
+  if (h >= 6 && h < 18) sky.set(0xa9c9df).lerp(new THREE.Color(0xf2b6a7), Math.max(0, 1 - Math.abs(h - 7) / 2) * 0.35);
+  else if (h >= 18 && h < 20) sky.set(0x725b83);
+  else sky.set(0x11172d);
+  scene.background.copy(sky);
+  scene.fog.color.copy(sky);
+}
 function animate() {
   requestAnimationFrame(animate);
+  if (gameStarted && performance.now() - lastGameMinute >= 1000) {
+    const elapsed = Math.floor((performance.now() - lastGameMinute) / 1000);
+    lastGameMinute += elapsed * 1000;
+    if (window.TimeSystem) window.TimeSystem.advance(elapsed);
+    updateWorldTime();
+  }
+  if (window.VeyloraUI) window.VeyloraUI.tick();
   updatePlayer();
   const frameTime = performance.now() * 0.001;
   for (const npc of campusNpcs) npc.group.position.y = npc.baseY + Math.sin(frameTime * 1.4 + npc.group.userData.phase) * 0.025;
