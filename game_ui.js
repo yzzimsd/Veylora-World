@@ -1,0 +1,137 @@
+/* VEYLORA WORLD - connected in-game interface foundation */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let player = null, nearbyNPC = null, followNPC = null, opened = false;
+  let startedAt = 0, steps = 0, lastPosition = null;
+  const money = (n) => "₱" + Number(n || 0).toLocaleString("en-PH");
+  const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  function ensureUI() {
+    if ($("vw-tools")) return;
+    const style=document.createElement("style");
+    style.textContent=`
+      #vw-tools{position:absolute;top:58px;right:10px;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:min(72vw,520px);pointer-events:auto}
+      #vw-tools button{margin:0;padding:8px 10px;font-size:11px;background:#302640dc;border:1px solid #f6d5e1}
+      #vw-clock{position:absolute;top:58px;left:12px;background:#302640dc;border:1px solid #f6d5e1;border-radius:12px;padding:8px 11px;font-size:11px;color:#fff}
+      #vw-panel{position:absolute;top:105px;right:10px;width:min(350px,calc(100vw - 20px));max-height:65vh;overflow:auto;display:none;pointer-events:auto;background:rgba(35,27,49,.96);border:1px solid #f3cbd9;border-radius:16px;padding:14px;color:#fff;box-shadow:0 12px 35px #0008}
+      #vw-panel h3{font-size:17px;margin:0 0 10px;color:#ffe5ed}
+      #vw-panel p{font-size:12px;line-height:1.5;margin:7px 0}
+      #vw-panel button,#vw-panel select,#vw-panel input{pointer-events:auto;margin:4px 3px;padding:8px 10px;border-radius:10px;border:1px solid #e7c8d7;background:#59465f;color:white;font-size:12px;max-width:100%}
+      #vw-panel .vw-close{float:right;background:#8b536d}
+      #vw-panel .vw-row{padding:7px 0;border-bottom:1px solid #ffffff20}
+      #vw-panel .vw-bar{height:7px;background:#ffffff30;border-radius:9px;overflow:hidden;margin-top:4px}
+      #vw-panel .vw-fill{height:100%;background:#efb7ca}
+      #vw-panel label{display:inline-block;font-size:12px;margin:5px 0}
+      @media(max-width:600px){#vw-tools{top:92px;right:8px;max-width:68vw}#vw-tools button{font-size:10px;padding:7px 8px}#vw-clock{top:58px}#vw-panel{top:145px}}
+    `;
+    document.head.appendChild(style);
+    const hud=$("hud");
+    const clock=document.createElement("div");clock.id="vw-clock";clock.textContent="MON · 07:00 · MORNING";hud.appendChild(clock);
+    const tools=document.createElement("div");tools.id="vw-tools";
+    tools.innerHTML='<button data-panel="phone">📱 MyPhone</button><button data-panel="stats">📊 Stats</button><button data-panel="settings">⚙ Settings</button><button data-panel="store">🛍 Store</button><button id="vw-talk">💬 Talk</button><button id="vw-follow">👥 Follow</button><button id="vw-kick">🦵 Kick</button>';
+    hud.appendChild(tools);
+    const panel=document.createElement("div");panel.id="vw-panel";hud.appendChild(panel);
+    tools.querySelectorAll("[data-panel]").forEach(b=>b.addEventListener("click",()=>open(b.dataset.panel)));
+    $("vw-talk").addEventListener("click",talk);
+    $("vw-follow").addEventListener("click",toggleFollow);
+    $("vw-kick").addEventListener("click",kick);
+  }
+  function open(which) {
+    ensureUI(); const panel=$("vw-panel"); panel.style.display="block"; opened=true;
+    let body="";
+    if(which==="stats") body=statsHTML();
+    if(which==="phone") body=phoneHTML();
+    if(which==="settings") body=settingsHTML();
+    if(which==="store") body=storeHTML();
+    panel.innerHTML='<button class="vw-close" id="vw-close">✕</button><h3>'+({stats:"Player Statistics",phone:"MyPhone",settings:"Game Settings",store:"Veylora Store"}[which]||"Menu")+'</h3>'+body;
+    $("vw-close").onclick=close;
+    if(which==="settings") bindSettings();
+    if(which==="phone") bindPhone();
+    if(which==="store") bindStore();
+  }
+  function close(){const p=$("vw-panel");if(p)p.style.display="none";opened=false;}
+  function statsHTML(){
+    const n=window.NeedsSystem?.getStatus?.()||{};
+    const labels={hunger:"Hunger",energy:"Energy",hygiene:"Hygiene",bladder:"Bladder",fun:"Fun",happiness:"Happiness",health:"Health"};
+    let bars=Object.entries(labels).map(([k,v])=>'<div class="vw-row"><label>'+v+' · '+Math.round(n[k]??100)+'%</label><div class="vw-bar"><div class="vw-fill" style="width:'+Math.max(0,Math.min(100,n[k]??100))+'%"></div></div></div>').join("");
+    const elapsed=startedAt?Math.floor((Date.now()-startedAt)/60000):0;
+    const p=window.UniversitySystem?.student||{};
+    return '<p><b>Student:</b> '+safe(p.name||"New Student")+'</p><p><b>Department:</b> '+safe(p.department||"Not enrolled")+'</p><p><b>Play time:</b> '+elapsed+' real minutes</p><p><b>Steps:</b> '+steps+'</p><p><b>NPCs nearby:</b> '+(nearbyNPC?safe(nearbyNPC.name):"None")+'</p><hr>'+bars;
+  }
+  function phoneHTML(){
+    const apps=window.PhoneSystem?.getApps?.()||[];
+    return '<p>Your in-game phone and apps.</p>'+apps.map(a=>'<div class="vw-row"><button data-app="'+safe(a.id)+'">'+safe(a.icon)+' '+safe(a.name)+'</button></div>').join("")+'<p id="vw-phone-result">Choose an app to open it.</p>';
+  }
+  function settingsHTML(){
+    const s=window.SettingsSystem?.getAll?.()||{};
+    return '<p>Changes are saved on this device.</p><label>Graphics <select id="vw-quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label><br><label>Camera <select id="vw-camera"><option>Third Person</option><option>First Person</option></select></label><br><label>Music <input id="vw-music" type="checkbox"></label><label>Sound <input id="vw-sound" type="checkbox"></label><br><label>Auto-save <input id="vw-autosave" type="checkbox"></label><br><button id="vw-reset">Reset settings</button><p id="vw-settings-note">Settings apply where supported by the current build.</p>';
+  }
+  function bindSettings(){
+    const s=window.SettingsSystem;
+    if(!s)return;
+    $("vw-quality").value=s.get("graphicsQuality")||"High";
+    $("vw-camera").value=s.get("cameraMode")||"Third Person";
+    $("vw-music").checked=!!s.get("musicEnabled");$("vw-sound").checked=!!s.get("soundEnabled");$("vw-autosave").checked=!!s.get("autoSave");
+    $("vw-quality").onchange=e=>{s.set("graphicsQuality",e.target.value);if(window.renderer)window.renderer.setPixelRatio(Math.min(devicePixelRatio,e.target.value==="Low"?1:e.target.value==="Medium"?1.35:2));};
+    $("vw-camera").onchange=e=>{s.set("cameraMode",e.target.value);window.dispatchEvent(new CustomEvent("veylora:camera-mode",{detail:e.target.value}));};
+    $("vw-music").onchange=e=>s.set("musicEnabled",e.target.checked);
+    $("vw-sound").onchange=e=>s.set("soundEnabled",e.target.checked);
+    $("vw-autosave").onchange=e=>s.set("autoSave",e.target.checked);
+    $("vw-reset").onclick=()=>{s.reset();open("settings");};
+  }
+  function bindPhone(){
+    document.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>{
+      const result=window.PhoneSystem?.openApp?.(b.dataset.app);
+      const out=$("vw-phone-result");
+      if(out)out.textContent=result?.opened?result.app.name+" opened.":"This app is not available yet.";
+      if(b.dataset.app==="settings")open("settings");
+      if(b.dataset.app==="shop")open("store");
+      if(b.dataset.app==="property")open("store");
+    });
+  }
+  function storeHTML(){
+    const cars=window.VehicleSystem?.getDealership?.()||[];
+    const homes=window.HousingSystem?.getProperties?.()||[];
+    const items=[...cars.map(x=>({name:x.name,type:x.type,price:x.price})),...homes.map(x=>({name:x.name,type:x.type,price:x.price}))];
+    return '<p>Browse the current vehicle and property catalogues. Purchases require a funded MyBank account.</p>'+items.map(x=>'<div class="vw-row"><b>'+safe(x.name)+'</b> · '+safe(x.type)+'<br>'+money(x.price)+'</div>').join("");
+  }
+  function bindStore(){}
+  function talk(){
+    if(!nearbyNPC){window.VeyloraShowMessage?.("Move closer to a visible student to talk.");return;}
+    const npc=nearbyNPC.data;
+    if(!npc){window.VeyloraShowMessage?.("This character is visible, but dialogue data is not connected yet.");return;}
+    const start=window.DialogueSystem?.start?.(npc.id);
+    if(!start){window.VeyloraShowMessage?.("Conversation unavailable.");return;}
+    const panel=$("vw-panel");panel.style.display="block";
+    panel.innerHTML='<button class="vw-close" id="vw-close">✕</button><h3>'+safe(start.npcName)+'</h3><p>'+safe(start.greeting)+'</p>'+((window.DialogueSystem.getOptions())||[]).map(o=>'<button data-dialogue="'+safe(o.id)+'">'+safe(o.label)+'</button>').join("")+'<p id="vw-dialogue-response"></p>';
+    $("vw-close").onclick=close;
+    panel.querySelectorAll("[data-dialogue]").forEach(b=>b.onclick=()=>{
+      const c=window.DialogueSystem.choose(b.dataset.dialogue);
+      const out=$("vw-dialogue-response");if(out&&c)out.textContent=c.npcResponse;
+    });
+  }
+  function toggleFollow(){
+    if(!nearbyNPC){window.VeyloraShowMessage?.("Move closer to someone first.");return;}
+    if(followNPC===nearbyNPC){followNPC=null;window.VeyloraShowMessage?.("They stopped following you.");}
+    else{followNPC=nearbyNPC;window.VeyloraShowMessage?.(nearbyNPC.data?.name+" will follow you.");}
+  }
+  function kick(){
+    if(!player){return;}
+    player.userData.kickUntil=performance.now()+550;
+    window.VeyloraShowMessage?.("Kick action!");
+  }
+  function setNearbyNPC(npc){nearbyNPC=npc;const b=$("vw-talk");if(b)b.textContent=npc?"💬 Talk: "+npc.data.name:"💬 Talk";}
+  function tick(){
+    if(!window.TimeSystem)return;
+    const t=window.TimeSystem;
+    const d=t.getDate();
+    const c=$("vw-clock");
+    if(c)c.textContent=d.weekday.slice(0,3).toUpperCase()+" · "+t.getFormattedTime()+" · "+t.getPeriod().toUpperCase();
+    if(player&&lastPosition){const dist=player.position.distanceTo(lastPosition);if(dist>0.05)steps+=Math.max(1,Math.round(dist*2));}
+    if(player){lastPosition=player.position.clone();}
+    if(followNPC&&player&&followNPC.group){const g=followNPC.group;const dx=player.position.x-g.position.x,dz=player.position.z-g.position.z;const len=Math.hypot(dx,dz);if(len>2.2){g.position.x+=dx/len*0.035;g.position.z+=dz/len*0.035;g.rotation.y=Math.atan2(dx,dz);}}
+    if(opened&&$("vw-panel")?.querySelector("h3")?.textContent==="Player Statistics")open("stats");
+  }
+  function init(p){ensureUI();player=p;startedAt=Date.now();lastPosition=p?.position?.clone?.()||null;}
+  window.VeyloraUI={init,open,close,tick,setNearbyNPC,getFollowTarget:()=>followNPC,statsHTML};
+  window.VeyloraShowMessage=(m)=>{const el=$("message");if(el){el.textContent=m;el.style.display="block";setTimeout(()=>el.style.display="none",2500);}};
+})();
