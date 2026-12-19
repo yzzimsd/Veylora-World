@@ -146,6 +146,38 @@ export function createCampusWorld(THREE, scene) {
 
   // Main academic hall and distinct campus facilities.
   createBuilding("VEY LORA UNIVERSITY", 0, -29, 25, 12, 11, mats.cream, 3);
+
+  // Signature university frontage: glass atrium, clock tower, broad stairs and landscaping.
+  const universityFront = new THREE.Group();
+  box(universityFront, 0, 5.0, 0, 9.2, 7.8, 0.42, mats.glass, false);
+  for (const x of [-4.7, -2.35, 0, 2.35, 4.7]) {
+    box(universityFront, x, 4.9, 0.28, 0.16, 8.0, 0.16, mats.trim, false);
+  }
+  box(universityFront, 0, 8.95, 0.28, 10.1, 0.22, 0.18, mats.gold, false);
+  box(universityFront, 0, 0.55, 0.8, 10.5, 0.3, 2.0, mats.stone, false);
+  box(universityFront, 0, 0.28, 1.55, 12.2, 0.24, 3.1, mats.trim, false);
+  for (const x of [-5.4, 5.4]) {
+    cylinder(universityFront, x, 2.5, 0.85, 0.3, 0.38, 4.8, mats.trim, 16);
+    box(universityFront, x, 4.95, 0.85, 0.85, 0.22, 0.85, mats.gold, false);
+  }
+  // Clock tower rises above the center roofline as a recognizable campus landmark.
+  box(universityFront, 0, 13.0, -2.7, 4.2, 5.0, 4.0, mats.peach);
+  box(universityFront, 0, 15.65, -2.7, 4.8, 0.32, 4.6, mats.roof);
+  const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.82, 32), mats.white);
+  clockFace.position.set(0, 13.35, -0.62);
+  universityFront.add(clockFace);
+  cylinder(universityFront, 0, 13.35, -0.48, 0.045, 0.045, 0.12, mats.gold, 10);
+  box(universityFront, 0.18, 13.58, -0.42, 0.38, 0.055, 0.055, mats.roof, false);
+  universityFront.position.set(0, 0, -23.55);
+  scene.add(universityFront);
+  for (const x of [-10, 10]) {
+    box(scene, x, 0.22, -21.8, 4.2, 0.42, 1.8, mats.wood, false);
+    for (let j = -1; j <= 1; j++) {
+      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 7), mats.pink);
+      flower.position.set(x + j * 1.1, 0.68, -21.8);
+      scene.add(flower);
+    }
+  }
   createBuilding("UNIVERSITY LIBRARY", -25, -13, 16, 9, 10, mats.lavender, 2);
   createBuilding("SCIENCE & IT LABS", 25, -13, 16, 9, 10, mats.pink, 2);
   createBuilding("STUDENT SERVICES", -25, -37, 16, 8, 10, mats.peach, 2);
