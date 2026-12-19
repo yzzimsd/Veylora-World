@@ -461,20 +461,27 @@ const campusNpcs = [];
 function createCampusNPCs(vrm) {
   while (campusNpcs.length) { const old = campusNpcs.pop(); scene.remove(old.group); }
   const roster = [
-    { name: "Alyssa", role: "Psychology", x: -9, z: 11 },
-    { name: "Camille", role: "Nursing", x: 10, z: 10 },
-    { name: "Ren", role: "IT Student", x: -31, z: -11 },
-    { name: "Adrian", role: "Student Council", x: 31, z: -10 },
-    { name: "Mika", role: "Arts Student", x: -30, z: 42 },
-    { name: "Noah", role: "Business Student", x: 30, z: 42 }
+    { name: "Hana", role: "Your Roommate · Friendly", profession: "Student", personality: "Friendly", x: -46, z: -43 },
+    { name: "Yuna", role: "Your Roommate · Studious", profession: "Student", personality: "Quiet", x: -51, z: -43 },
+    { name: "Sofia", role: "Your Roommate · Energetic", profession: "Student", personality: "Energetic", x: -46, z: -52 },
+    { name: "Alyssa", role: "Psychology Student", profession: "Student", personality: "Kind", x: -9, z: 11 },
+    { name: "Camille", role: "Nursing Student", profession: "Student", personality: "Shy", x: 10, z: 10 },
+    { name: "Ren", role: "IT Student", profession: "Student", personality: "Confident", x: -31, z: -11 },
+    { name: "Adrian", role: "Student Council", profession: "Student", personality: "Funny", x: 31, z: -10 },
+    { name: "Mika", role: "Arts Student", profession: "Student", personality: "Energetic", x: -30, z: 42 },
+    { name: "Noah", role: "Business Student", profession: "Student", personality: "Friendly", x: 30, z: 42 },
+    { name: "Ms. Seo", role: "University Lecturer", profession: "Teacher", personality: "Serious", x: 4, z: -17 }
   ];
   if (window.NPCSystem) window.NPCSystem.clearPopulation();
   for (let i = 0; i < roster.length; i++) {
     const data = roster[i];
     const npcData = window.NPCSystem?.createNPC({
-      name: data.name, profession: "Student", personality: ["Friendly","Shy","Confident","Funny","Kind","Energetic"][i],
-      location: "University Campus"
+      name: data.name, profession: data.profession || "Student", personality: data.personality || "Friendly",
+      location: data.name.startsWith("Your Roommate") ? "Dormitory" : "University Campus"
     }) || null;
+    if (npcData && window.NPCRoutinesSystem) {
+      window.NPCRoutinesSystem.assignRoutine(npcData.id, data.profession || "Student");
+    }
     const group = new THREE.Group();
     group.add(cloneSkeleton(vrm.scene));
     group.position.set(data.x, 0, data.z);
@@ -492,7 +499,56 @@ function createCampusNPCs(vrm) {
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
     tag.position.set(0, 2.75, 0); tag.scale.set(2.35, 0.59, 1);
     group.add(tag); scene.add(group);
-    campusNpcs.push({ group, baseY: 0, data: npcData });
+    campusNpcs.push({
+      group, baseY: 0, data: npcData, displayName: data.name,
+      targetKey: "", target: new THREE.Vector3(data.x, 0, data.z),
+      speed: data.profession === "Teacher" ? 0.012 : 0.009
+    });
+  }
+}
+
+function updateCampusNPCs(frameTime) {
+  const time = window.TimeSystem?.getFormattedTime?.() || "07:00";
+  const destinations = {
+    "Dormitory": new THREE.Vector3(-47, 0, -48),
+    "University": new THREE.Vector3(0, 0, -17),
+    "Cafeteria": new THREE.Vector3(25, 0, -29),
+    "Faculty Room": new THREE.Vector3(8, 0, -17),
+    "Campus": new THREE.Vector3(-14, 0, 12),
+    "Student Lounge": new THREE.Vector3(14, 0, 12),
+    "Library": new THREE.Vector3(-25, 0, -2),
+    "Computer Lab": new THREE.Vector3(25, 0, -2),
+    "Home": new THREE.Vector3(-47, 0, -48),
+    "Restaurant": new THREE.Vector3(-38, 0, 48),
+    "Commercial District": new THREE.Vector3(13, 0, 48),
+    "Community Center": new THREE.Vector3(0, 0, 12),
+    "City": new THREE.Vector3(13, 0, 48)
+  };
+  for (const npc of campusNpcs) {
+    const activity = npc.data && window.NPCRoutinesSystem
+      ? window.NPCRoutinesSystem.getCurrentActivity(npc.data.profession, time)
+      : null;
+    const location = activity?.location || "Campus";
+    const key = location + "|" + (activity?.activity || "Free time");
+    if (key !== npc.targetKey) {
+      npc.targetKey = key;
+      const destination = destinations[location] || destinations.Campus;
+      npc.target.copy(destination);
+      // Give each student a slightly different stopping point so they do not overlap.
+      const offset = (campusNpcs.indexOf(npc) % 5 - 2) * 1.15;
+      npc.target.x += offset;
+    }
+    const dx = npc.target.x - npc.group.position.x;
+    const dz = npc.target.z - npc.group.position.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance > 0.18) {
+      const step = Math.min(npc.speed, distance);
+      npc.group.position.x += dx / distance * step;
+      npc.group.position.z += dz / distance * step;
+      npc.group.rotation.y = Math.atan2(dx, dz);
+    }
+    npc.group.position.y = npc.baseY + Math.sin(frameTime * 1.4 + npc.group.userData.phase) * 0.025;
+    npc.group.userData.activity = activity?.activity || "Free time";
   }
 }
 
@@ -1079,7 +1135,7 @@ function animate() {
   if (window.VeyloraUI) window.VeyloraUI.tick();
   updatePlayer();
   const frameTime = performance.now() * 0.001;
-  for (const npc of campusNpcs) npc.group.position.y = npc.baseY + Math.sin(frameTime * 1.4 + npc.group.userData.phase) * 0.025;
+  updateCampusNPCs(frameTime);
   updateCharacterRig(Math.min(characterClock.getDelta(), 0.05));
   renderer.render(scene, camera);
 }
