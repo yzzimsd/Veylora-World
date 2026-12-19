@@ -477,7 +477,7 @@ function createCampusNPCs(vrm) {
     const data = roster[i];
     const npcData = window.NPCSystem?.createNPC({
       name: data.name, profession: data.profession || "Student", personality: data.personality || "Friendly",
-      location: data.name.startsWith("Your Roommate") ? "Dormitory" : "University Campus"
+      location: data.role.includes("Your Roommate") ? "Dormitory" : "University Campus"
     }) || null;
     if (npcData && window.NPCRoutinesSystem) {
       window.NPCRoutinesSystem.assignRoutine(npcData.id, data.profession || "Student");
