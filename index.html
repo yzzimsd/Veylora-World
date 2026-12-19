@@ -325,6 +325,8 @@ button:disabled {
 
 <div id="hud">
   <div id="location">📍 University Campus</div>
+  <div id="vw-character-status" style="position:absolute;top:52px;left:15px;max-width:240px;padding:8px 12px;border-radius:12px;background:#211d39dd;font-size:11px;pointer-events:auto">Preparing 3D student…</div>
+  <button id="vw-character-retry" style="display:none;position:absolute;top:96px;left:15px;padding:9px 12px;font-size:11px;pointer-events:auto">RETRY 3D CHARACTER</button>
   <div id="cameraHint">DRAG ANYWHERE TO MOVE CAMERA</div>
   <div id="message"></div>
   <button id="saveNow">SAVE GAME</button>
@@ -476,21 +478,24 @@ function createCampusNPCs(vrm) {
   for (let i = 0; i < roster.length; i++) {
     const data = roster[i];
     const npcData = window.NPCSystem?.createNPC({
-      name: data.name, profession: data.profession || "Student", personality: data.personality || "Friendly",
+      name: data.name, profession: data.profession, personality: data.personality,
       location: data.role.includes("Your Roommate") ? "Dormitory" : "University Campus"
     }) || null;
-    if (npcData && window.NPCRoutinesSystem) {
-      window.NPCRoutinesSystem.assignRoutine(npcData.id, data.profession || "Student");
-    }
+    if (npcData && window.NPCRoutinesSystem) window.NPCRoutinesSystem.assignRoutine(npcData.id, data.profession);
     const group = new THREE.Group();
-    group.add(cloneSkeleton(vrm.scene));
+    const modelClone = cloneSkeleton(vrm.scene);
+    modelClone.visible = true;
+    modelClone.traverse(object => {
+      if (object.isMesh) { object.frustumCulled = false; object.castShadow = true; object.receiveShadow = true; }
+    });
+    group.add(modelClone);
     group.position.set(data.x, 0, data.z);
     group.rotation.y = (i % 2 ? Math.PI : 0) + 0.15;
     group.userData.phase = i * 0.9;
     const canvas = document.createElement("canvas");
     canvas.width = 512; canvas.height = 128;
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "rgba(55,39,68,0.82)";
+    ctx.fillStyle = "rgba(55,39,68,0.86)";
     ctx.beginPath(); ctx.roundRect(10, 10, 492, 108, 28); ctx.fill();
     ctx.fillStyle = "#fff3eb"; ctx.textAlign = "center";
     ctx.font = "bold 42px Arial"; ctx.fillText(data.name, 256, 58);
@@ -499,141 +504,100 @@ function createCampusNPCs(vrm) {
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
     tag.position.set(0, 2.75, 0); tag.scale.set(2.35, 0.59, 1);
     group.add(tag); scene.add(group);
-    campusNpcs.push({
-      group, baseY: 0, data: npcData, displayName: data.name,
+    campusNpcs.push({ group, baseY: 0, data: npcData, displayName: data.name,
       targetKey: "", target: new THREE.Vector3(data.x, 0, data.z),
-      speed: data.profession === "Teacher" ? 0.012 : 0.009
-    });
-  }
-}
-
-function updateCampusNPCs(frameTime) {
-  const time = window.TimeSystem?.getFormattedTime?.() || "07:00";
-  const destinations = {
-    "Dormitory": new THREE.Vector3(-47, 0, -48),
-    "University": new THREE.Vector3(0, 0, -17),
-    "Cafeteria": new THREE.Vector3(25, 0, -29),
-    "Faculty Room": new THREE.Vector3(8, 0, -17),
-    "Campus": new THREE.Vector3(-14, 0, 12),
-    "Student Lounge": new THREE.Vector3(14, 0, 12),
-    "Library": new THREE.Vector3(-25, 0, -2),
-    "Computer Lab": new THREE.Vector3(25, 0, -2),
-    "Home": new THREE.Vector3(-47, 0, -48),
-    "Restaurant": new THREE.Vector3(-38, 0, 48),
-    "Commercial District": new THREE.Vector3(13, 0, 48),
-    "Community Center": new THREE.Vector3(0, 0, 12),
-    "City": new THREE.Vector3(13, 0, 48)
-  };
-  for (const npc of campusNpcs) {
-    const activity = npc.data && window.NPCRoutinesSystem
-      ? window.NPCRoutinesSystem.getCurrentActivity(npc.data.profession, time)
-      : null;
-    const location = activity?.location || "Campus";
-    const key = location + "|" + (activity?.activity || "Free time");
-    if (key !== npc.targetKey) {
-      npc.targetKey = key;
-      const destination = destinations[location] || destinations.Campus;
-      npc.target.copy(destination);
-      // Give each student a slightly different stopping point so they do not overlap.
-      const offset = (campusNpcs.indexOf(npc) % 5 - 2) * 1.15;
-      npc.target.x += offset;
-    }
-    const dx = npc.target.x - npc.group.position.x;
-    const dz = npc.target.z - npc.group.position.z;
-    const distance = Math.hypot(dx, dz);
-    if (distance > 0.18) {
-      const step = Math.min(npc.speed, distance);
-      npc.group.position.x += dx / distance * step;
-      npc.group.position.z += dz / distance * step;
-      npc.group.rotation.y = Math.atan2(dx, dz);
-    }
-    npc.group.position.y = npc.baseY + Math.sin(frameTime * 1.4 + npc.group.userData.phase) * 0.025;
-    npc.group.userData.activity = activity?.activity || "Free time";
+      speed: data.profession === "Teacher" ? 0.012 : 0.009 });
   }
 }
 
 function createCharacter(type) {
   const root = new THREE.Group();
-  root.userData.loadNumber = ++characterLoadNumber;
+  root.userData.loadNumber = 0;
   root.userData.vrm = null;
   root.userData.ready = false;
+  root.userData.loading = false;
   root.userData.moving = false;
   root.userData.bones = {};
-  const thisLoad = root.userData.loadNumber;
-  const status = document.getElementById("characterStatus");
-  if (status) status.textContent = "Loading your 3D character…";
+  root.userData.characterType = type;
+  return root;
+}
 
-  const modelUrl = new URL(characterModels[type] || characterModels.female, import.meta.url).href;
+function loadCharacter(root, type) {
+  if (!root || root.userData.loading || root.userData.ready) return;
+  const loadId = ++characterLoadNumber;
+  root.userData.loadNumber = loadId;
+  root.userData.loading = true;
+  const status = document.getElementById("vw-character-status") || document.getElementById("characterStatus");
+  const modelPath = characterModels[type] || characterModels.female;
+  const modelUrl = new URL(modelPath, import.meta.url).href;
+  if (status) { status.style.display = "block"; status.textContent = "Loading 3D student model… 0%"; }
+
   vrmLoader.load(modelUrl, gltf => {
-    const vrm = gltf.userData.vrm;
-    if (!vrm) {
-      if (status) status.textContent = "This model could not be read as a VRM file.";
-      return;
-    }
-    if (thisLoad !== characterLoadNumber) {
+    if (root.userData.loadNumber !== loadId || root.parent !== scene) {
       VRMUtils.deepDispose(gltf.scene);
       return;
     }
-
-    try {
-      VRMUtils.removeUnnecessaryVertices(gltf.scene);
-      VRMUtils.combineSkeletons(gltf.scene);
-      VRMUtils.combineMorphs(vrm);
-      VRMUtils.rotateVRM0(vrm);
-    } catch (optimizationError) {
-      console.warn("Optional VRM optimization skipped:", optimizationError);
+    const vrm = gltf.userData.vrm;
+    if (!vrm || !vrm.scene) {
+      root.userData.loading = false;
+      if (status) status.textContent = "The selected file is not a readable VRM model.";
+      console.error("VEYLORA: VRM extension missing in model", modelUrl);
+      return;
     }
-
+    try { VRMUtils.rotateVRM0(vrm); } catch (e) { console.warn("VRM orientation adjustment skipped", e); }
     vrm.scene.traverse(object => {
       if (object.isMesh) {
+        object.visible = true;
         object.castShadow = true;
         object.receiveShadow = true;
         object.frustumCulled = false;
+        if (object.material) {
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach(material => { material.needsUpdate = true; });
+        }
       }
     });
-
     const bounds = new THREE.Box3().setFromObject(vrm.scene);
     const size = new THREE.Vector3();
     bounds.getSize(size);
-    const height = Math.max(size.y, 0.1);
-    const scale = 2.25 / height;
+    if (!Number.isFinite(size.y) || size.y < 0.05) {
+      root.userData.loading = false;
+      if (status) status.textContent = "The 3D model loaded but has no visible body geometry.";
+      console.error("VEYLORA: invalid VRM model bounds", size);
+      return;
+    }
+    const scale = 2.15 / size.y;
     vrm.scene.scale.setScalar(scale);
     vrm.scene.position.y = -bounds.min.y * scale;
     vrm.scene.visible = true;
-    root.visible = true;
     root.add(vrm.scene);
-    createCampusNPCs(vrm);
     root.userData.vrm = vrm;
     root.userData.ready = true;
-
+    root.userData.loading = false;
     if (vrm.humanoid && typeof vrm.humanoid.getNormalizedBoneNode === "function") {
-      const names = ["leftUpperArm", "rightUpperArm", "leftUpperLeg", "rightUpperLeg"];
-      names.forEach(name => {
+      ["leftUpperArm", "rightUpperArm", "leftUpperLeg", "rightUpperLeg"].forEach(name => {
         const bone = vrm.humanoid.getNormalizedBoneNode(name);
-        if (bone) root.userData.bones[name] = {
-          node: bone,
-          x: bone.rotation.x,
-          y: bone.rotation.y,
-          z: bone.rotation.z
-        };
+        if (bone) root.userData.bones[name] = { node: bone, x: bone.rotation.x, y: bone.rotation.y, z: bone.rotation.z };
       });
     }
-    if (status) status.textContent = "3D character ready";
-    console.info("VEYLORA VRM READY", { type, modelUrl, height, scale });
-    showMessage(type === "female" ? "Female student ready!" : "Male student ready!");
+    createCampusNPCs(vrm);
+    if (status) status.textContent = "3D student loaded";
+    console.info("VEYLORA VRM READY", { type, modelUrl, height: size.y, scale, meshes: true });
+    showMessage("Your 3D student and campus characters are ready!");
   }, progress => {
-    if (status && progress.total) {
-      status.textContent = "Loading 3D character… " + Math.round(progress.loaded / progress.total * 100) + "%";
+    if (status && progress.total > 0) {
+      status.textContent = "Loading 3D student model… " + Math.round(progress.loaded / progress.total * 100) + "%";
+    } else if (status) {
+      status.textContent = "Downloading 3D student model… " + Math.round(progress.loaded / 1048576) + " MB";
     }
   }, error => {
-    console.error("VRM character failed to load:", error);
-    if (status) status.textContent = "Could not load the 3D model. Check your connection and refresh.";
-    const hudStatus = document.getElementById("vw-character-status");
-    if (hudStatus) { hudStatus.style.display = "block"; hudStatus.textContent = "3D MODEL FAILED TO LOAD"; }
-    showMessage("Character model failed to load. Please refresh and try again.");
+    root.userData.loading = false;
+    console.error("VEYLORA VRM LOAD FAILED", modelUrl, error);
+    if (status) status.textContent = "3D model failed to load. Tap Retry 3D Character.";
+    const retry = document.getElementById("vw-character-retry");
+    if (retry) retry.style.display = "block";
+    showMessage("The 3D model did not load. Use the retry button.");
   });
-
-  return root;
 }
 
 function updateCharacterRig(delta) {
@@ -844,6 +808,19 @@ document.getElementById("male").addEventListener("click", () => {
   showMessage("Male student selected.");
 });
 
+document.getElementById("vw-character-retry").addEventListener("click", () => {
+  const status = document.getElementById("vw-character-status");
+  const retry = document.getElementById("vw-character-retry");
+  retry.style.display = "none";
+  if (player && player.parent === scene) {
+    player.userData.loading = false;
+    player.userData.ready = false;
+    player.userData.loadNumber = -1;
+    while (player.children.length) player.remove(player.children[0]);
+    loadCharacter(player, selectedCharacter);
+  }
+});
+
 /* SCREEN ELEMENTS */
 const startupBlack = document.getElementById("startupBlack");
 const screenMode = document.getElementById("screenMode");
@@ -925,6 +902,7 @@ const playerSaveState = {
     );
 
     scene.add(player);
+    loadCharacter(player, selectedCharacter);
   }
 };
 
@@ -955,6 +933,7 @@ function startNewGame() {
   player.position.set(0, 0, 2);
 
   scene.add(player);
+  loadCharacter(player, selectedCharacter);
 
   gameStarted = true;
   if (window.TimeSystem) window.TimeSystem.reset();
@@ -993,6 +972,7 @@ window.addEventListener("veylora:load-game", event => {
 
   gameStarted = true;
   if (window.VeyloraUI) window.VeyloraUI.init(player, selectedCharacter);
+  loadCharacter(player, selectedCharacter);
 
   intro.classList.add("hidden");
   menu.classList.add("hidden");
