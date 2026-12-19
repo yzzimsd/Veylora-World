@@ -236,6 +236,21 @@ export function createCampusWorld(THREE, scene) {
   storefront("DAILY MART", 13, 53, mats.cream, mats.green);
   storefront("VEY LORA MALL", 38, 53, mats.lavender, mats.peach);
 
+  // Student housing and town facilities.
+  createBuilding("STUDENT DORMITORY", -49, -48, 12, 8, 9, mats.peach, 3);
+  createBuilding("STUDENT APARTMENTS", 49, -48, 12, 9, 9, mats.cream, 3);
+  createBuilding("CAMPUS HEALTH CENTER", -49, -24, 12, 7, 9, mats.white, 2);
+  createBuilding("CINEMA & ARCADE", 49, -24, 12, 8, 9, mats.lavender, 2);
+  const garden = new THREE.Group();
+  const gardenPath = new THREE.Mesh(new THREE.CircleGeometry(7, 32), mats.stone);
+  gardenPath.rotation.x = -Math.PI / 2; gardenPath.position.y = 0.04; garden.add(gardenPath);
+  const gazebo = new THREE.Group();
+  for (const gx of [-2.1, 2.1]) for (const gz of [-2.1, 2.1]) box(gazebo, gx, 1.45, gz, 0.18, 2.9, 0.18, mats.wood);
+  box(gazebo, 0, 3, 0, 5.2, 0.22, 5.2, mats.wood);
+  const gazeboRoof = new THREE.Mesh(new THREE.ConeGeometry(3.8, 1.5, 4), mats.roof);
+  gazeboRoof.position.y = 3.8; gazeboRoof.rotation.y = Math.PI / 4; gazebo.add(gazeboRoof);
+  garden.add(gazebo); garden.position.set(-48, 0, 7); scene.add(garden);
+  createTree(-56, 1, true); createTree(-40, 1); bench(-48, 15); lamp(-48, 18);
   // Cafe patio: tables, chairs, parasols and flower planters.
   function patioSet(x, z) {
     cylinder(scene, x, 0.85, z, 0.85, 0.85, 0.16, mats.wood, 16);
@@ -303,7 +318,12 @@ export function createCampusWorld(THREE, scene) {
       { name: "Petal Books", x: -13, z: 53 },
       { name: "Daily Mart", x: 13, z: 53 },
       { name: "Veylora Mall", x: 38, z: 53 },
-      { name: "Veylora Transit Stop", x: 25, z: 35 }
+      { name: "Veylora Transit Stop", x: 25, z: 35 },
+      { name: "Student Dormitory", x: -49, z: -48 },
+      { name: "Student Apartments", x: 49, z: -48 },
+      { name: "Campus Health Center", x: -49, z: -24 },
+      { name: "Cinema & Arcade", x: 49, z: -24 },
+      { name: "Campus Garden", x: -48, z: 7 }
     ]
   };
 }
